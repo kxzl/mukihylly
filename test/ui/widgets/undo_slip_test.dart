@@ -122,4 +122,25 @@ void main() {
     await _tap(tester, _key('undo-h1'));
     expect(store.value.entryOf('h1'), removed);
   });
+
+  testWidgets('an Undo never puts a mug into another collection', (
+    tester,
+  ) async {
+    final store = await _open(tester, {'h1': _own(), 'h2': _own()});
+    removeMark(tester.element(find.byType(Text).first), 'h1');
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => store.replaceAll(
+        CollectionState(loaded: true, entries: {'h5': _own()}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _undo(tester);
+    expect(store.value.ownedIds.toSet(), {'h5'});
+    // Nor does a later removal bring the old one along, or keep its photo.
+    removeMark(tester.element(find.byType(Text).first), 'h5');
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.toastRemovedOwned), findsOneWidget);
+    expect(store.undoHolds.holds('h1'), isFalse);
+  });
 }

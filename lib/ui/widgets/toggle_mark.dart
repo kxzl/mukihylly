@@ -30,9 +30,13 @@ typedef _Change = ({
 
 /// The Undo slip and what its one button takes back, oldest first.
 class _Offer {
-  _Offer(this.changes);
+  _Offer(this.changes, this.swaps);
 
   final List<_Change> changes;
+
+  /// [CollectionStore.swapCount] when the slip was pinned: once another
+  /// collection has taken its place, these changes are not for it.
+  final int swaps;
   late final StickyNoteToastHandle note;
 }
 
@@ -41,7 +45,9 @@ final Expando<_Offer> _offers = Expando<_Offer>('undoOffer');
 /// The changes whose slip is still up.
 List<_Change> _offered(CollectionStore store) {
   final offer = _offers[store];
-  return offer == null || offer.note.isGone ? [] : [...offer.changes];
+  return offer == null || offer.note.isGone || offer.swaps != store.swapCount
+      ? []
+      : [...offer.changes];
 }
 
 /// What is left of [changes] when [mugId] changes again: one change per mug,
@@ -61,9 +67,13 @@ void _offer(
   List<_Change> changes, {
   String? stamp,
 }) {
+  // What the slip before offered and this one does not is let go of.
+  for (final c in _offers[store]?.changes ?? const <_Change>[]) {
+    if (!changes.contains(c)) c.release();
+  }
   // Taken out first: the slip replaced below must not let go of its changes.
   _offers[store] = null;
-  final offer = _Offer(changes);
+  final offer = _Offer(changes, store.swapCount);
   final one = changes.length == 1 ? changes.single : null;
   offer.note = StickyNoteToast.show(
     context,
@@ -77,7 +87,7 @@ void _offer(
     onAction: () {
       // Newest first, so each finds its mug as it left it.
       for (final c in offer.changes.reversed) {
-        c.undo();
+        if (offer.swaps == store.swapCount) c.undo();
         c.release();
       }
       offer.changes.clear();

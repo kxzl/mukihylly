@@ -76,6 +76,9 @@ Notes for the owner:
   Google's own backup of the user's data is not collection by the developer).
 - A copy the user saves or sends (share sheet, or the folder for the automatic copy) is made on the user's own action
   and goes to a place they choose. The developer gets nothing, so "Files and docs" stays "not collected".
+- "Send feedback" only opens the user's e-mail app or browser with the app version, Android version, phone model, app
+  language and text size filled in. The app sends nothing; the user reads it and sends it (or not) in that other app, so
+  the answers above stay as they are. With GitHub the details are in the address the browser opens.
 - The app uses the Google Play in-app review API for the one-time rating prompt (see `docs/privacy.md`, "Google Play rating prompt"). Google says this does not by itself add collected data types for the developer, so the answers above stay as they are.
 - The Data safety form can be changed later without a new app release, but it is checked against the app in review.
 

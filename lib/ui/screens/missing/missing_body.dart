@@ -18,6 +18,7 @@ import '../../icons/pencil_icons.dart';
 import '../../pencil/pencil.dart';
 import '../../widgets/catalog_pending.dart';
 import '../../widgets/pet_critter.dart';
+import '../../widgets/pictures_offer.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
@@ -107,6 +108,7 @@ class _MissingBodyState extends State<MissingBody> {
     final roomy = UiScale.isRoomy(context);
     return SliverMainAxisGroup(
       slivers: [
+        const SliverToBoxAdapter(child: PicturesOffer.missing()),
         SliverToBoxAdapter(
           // With large text the words of the buttons stop growing sooner, and
           // with larger still the count is left out: the first mug comes first.

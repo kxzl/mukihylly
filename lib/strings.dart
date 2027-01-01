@@ -1222,9 +1222,64 @@ abstract final class Strings {
   /// About: heading line of the e-mail link.
   static String get aboutMail => _t('aboutMail', 'Send us an e-mail');
 
+  /// Settings row, About button and the title of the choice it opens.
+  static String get feedbackTitle => _t('feedbackTitle', 'Send feedback');
+
+  /// Settings row state.
+  static String get feedbackState =>
+      _t('feedbackState', 'Something wrong or missing? Tell us');
+
+  /// Feedback choice: the e-mail button and the line under it.
+  static String get feedbackByMail => _t('feedbackByMail', 'Write an e-mail');
+  static String get feedbackByMailLine => _t(
+    'feedbackByMailLine',
+    'No account needed. Only the developer sees it.',
+  );
+
+  /// Feedback choice: the GitHub button and the line under it.
+  static String get feedbackOnGitHub =>
+      _t('feedbackOnGitHub', 'Write on GitHub');
+  static String get feedbackOnGitHubLine => _t(
+    'feedbackOnGitHubLine',
+    'Needs a GitHub account. Everyone can read it.',
+  );
+
+  /// Feedback e-mail: where to write.
+  static String get feedbackWriteHere => _t('feedbackWriteHere', 'Write here:');
+
+  /// Feedback e-mail: the heading of the filled-in details.
+  static String get feedbackDetailsHeading => _t(
+    'feedbackDetailsHeading',
+    'About the app and phone (delete what you do not want to send):',
+  );
+  static String feedbackVersion(String version) =>
+      _f('feedbackVersion', 'App version: {version}', {'version': version});
+  static String feedbackAndroid(String version) =>
+      _f('feedbackAndroid', 'Android {version}', {'version': version});
+  static String feedbackPhone(String phone) =>
+      _f('feedbackPhone', 'Phone: {phone}', {'phone': phone});
+  static String feedbackLanguage(String language) => _f(
+    'feedbackLanguage',
+    'App language: {language}',
+    {'language': language},
+  );
+  static String feedbackTextSize(int percent) =>
+      _f('feedbackTextSize', 'Text size: {percent} %', {'percent': percent});
+
   /// About: the version of the app, as in "0.2.1 (2026)".
   static String aboutVersion(String version) =>
       _f('aboutVersion', 'Version {version}', {'version': version});
+
+  /// The button on About and the title of the page it opens.
+  static String get whatsNewTitle => _t('whatsNewTitle', "What's new");
+
+  /// Marks the version on the phone in that list.
+  static String get whatsNewYours =>
+      _t('whatsNewYours', 'You have this version');
+
+  /// The bundled notes could not be read.
+  static String get whatsNewFailed =>
+      _t('whatsNewFailed', 'Could not show what is new.');
 
   /// The About paragraphs, in reading order.
   static List<String> get aboutParagraphs => [
@@ -2132,6 +2187,14 @@ abstract final class Strings {
   );
 
   static String get picturesNoThanks => _t('picturesNoThanks', 'No thanks');
+
+  /// The question asked once, under "Mug pictures too?".
+  static String get picturesAskBody => _t(
+    'picturesAskBody',
+    'The mugs are drawings. With pictures you see which one is which.',
+  );
+
+  static String get picturesNotNow => _t('picturesNotNow', 'Not now');
 
   static String get picturesWhy =>
       _t('picturesWhy', 'See your mugs as they are, not as drawings.');

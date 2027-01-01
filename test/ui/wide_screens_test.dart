@@ -8,6 +8,7 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/shelf/shelf_view.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 import 'package:mukihylly/ui/widgets/mug_outline.dart';
 
 import '../helpers/bundled_fonts.dart';
@@ -72,9 +73,7 @@ void main() {
   }
 
   Future<void> openCamera(WidgetTester tester) async {
-    await tester.tap(find.text(Strings.addChoiceTitle).first);
-    await wait(tester);
-    await tester.tap(find.byKey(const ValueKey('add-camera')));
+    await tester.tap(find.byKey(const ValueKey('shelf-camera')));
     await wait(tester);
   }
 
@@ -229,8 +228,9 @@ void main() {
   });
 
   testWidgets('an open question stays, whole', (tester) async {
-    await open(tester, _folded, AppRoutes.shelf);
-    await tester.tap(find.text(Strings.addChoiceTitle).first);
+    // One mug: the ghost mug stands beside it, on the first screen.
+    await open(tester, _folded, AppRoutes.shelf, owned: 1);
+    await tester.tap(find.byType(GhostMug));
     await wait(tester);
     for (final size in [_unfolded, _narrow]) {
       await fold(tester, size);

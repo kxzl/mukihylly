@@ -12,18 +12,23 @@ import '../motion/sticky_note_toast.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../ui_scale.dart';
+import '../widgets/feedback_dialog.dart';
 import '../widgets/sub_page.dart';
 import 'settings/backup_actions.dart';
 import 'settings/note_row.dart';
 import 'settings/printed_panel.dart';
 import 'settings/setting_row.dart';
 import 'settings/setting_segments.dart';
+import 'thanks/link_block.dart';
 
 /// Settings, as the contents page of the book: text size and language are set
 /// right here, and every other group is one line that says its state in words
 /// and opens a short page (`settings/pages.dart`).
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.openUrl = openInBrowser});
+
+  /// How the feedback links open.
+  final OpenUrl openUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +81,12 @@ class SettingsScreen extends StatelessWidget {
         PencilDoodleKind.frame,
         AppRoutes.pictures,
       ),
+      _Line.action(
+        Strings.feedbackTitle,
+        Strings.feedbackState,
+        PencilDoodleKind.letter,
+        (context) => showFeedbackChoice(context, openUrl: openUrl),
+      ),
       _Line(
         Strings.groupLook,
         Strings.lookState,
@@ -98,7 +109,7 @@ class SettingsScreen extends StatelessWidget {
       _Line(
         Strings.aboutTitle,
         Strings.aboutState,
-        PencilDoodleKind.letter,
+        PencilDoodleKind.book,
         AppRoutes.about,
       ),
     ];
@@ -119,12 +130,18 @@ class SettingsScreen extends StatelessWidget {
 /// A line of the contents page: a small drawing, the name, what is in it and
 /// the forward mark. The drawing gives its room away when text is large.
 class _Line extends StatelessWidget {
-  const _Line(this.title, this.state, this.doodle, this.route);
+  const _Line(this.title, this.state, this.doodle, String this.route)
+    : action = null;
+
+  /// A line that asks something here instead of opening a page.
+  const _Line.action(this.title, this.state, this.doodle, this.action)
+    : route = null;
 
   final String title;
   final String state;
   final PencilDoodleKind doodle;
-  final String route;
+  final String? route;
+  final void Function(BuildContext context)? action;
 
   /// The side of the drawing.
   static const double _doodle = 44;
@@ -136,7 +153,10 @@ class _Line extends StatelessWidget {
       title: title,
       state: state,
       leading: large ? null : PencilDoodleSticker(doodle, size: _doodle),
-      onTap: () => Navigator.of(context).pushNamed(route),
+      onTap: () => switch (route) {
+        final route? => Navigator.of(context).pushNamed(route),
+        null => action!(context),
+      },
     );
   }
 }

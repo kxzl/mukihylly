@@ -79,3 +79,35 @@ Future<void> readPhoneContrastText() async {
     phoneContrastText.value = false;
   }
 }
+
+/// The Android version and the maker and model of the phone, for the feedback
+/// the user sends. Each is null where the phone does not say, as on iPhone.
+/// Never throws.
+Future<({String? android, String? phone})> readPhoneModel() async {
+  Map<String, String>? info;
+  try {
+    info = await phoneSettingsChannel
+        .invokeMapMethod<String, String>('phoneModel')
+        .timeout(const Duration(seconds: 1));
+  } on PlatformException {
+    info = null;
+  } on MissingPluginException {
+    info = null;
+  } on TimeoutException {
+    info = null;
+  }
+  String? read(String key) {
+    final value = info?[key]?.trim() ?? '';
+    return value.isEmpty ? null : value;
+  }
+
+  final maker = read('maker');
+  final model = read('model');
+  // Some models already start with the maker's name.
+  final named =
+      maker != null &&
+      model != null &&
+      model.toLowerCase().startsWith(maker.toLowerCase());
+  final phone = [if (!named) ?maker, ?model].join(' ');
+  return (android: read('android'), phone: phone.isEmpty ? null : phone);
+}

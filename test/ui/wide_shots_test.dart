@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/wide_app.dart';
@@ -113,9 +114,7 @@ void main() {
   }
 
   Future<void> openCamera(WidgetTester tester) async {
-    await tester.tap(find.text(Strings.addChoiceTitle).first);
-    await wait(tester);
-    await tester.tap(find.byKey(const ValueKey('add-camera')));
+    await tester.tap(find.byKey(const ValueKey('shelf-camera')));
   }
 
   shot('shelf0', AppRoutes.shelf, owned: 0);
@@ -152,7 +151,8 @@ void main() {
   shot(
     'add',
     AppRoutes.shelf,
-    after: (tester) => tester.tap(find.text(Strings.addChoiceTitle).first),
+    owned: 1,
+    after: (tester) => tester.tap(find.byType(GhostMug)),
   );
   shot(
     'question',

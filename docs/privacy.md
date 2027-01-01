@@ -49,7 +49,7 @@ Sponsors) that opens in the browser too.
 
 The camera is used only when you show a mug to it or photograph one. Camera pictures are processed on the phone: the matcher
 that suggests which mug you hold runs on the phone, and photos are never uploaded. A photo you choose to keep is
-saved in the app's private folder. You can delete it from the mug. When you press "Share my picture" on a mug, the app
+saved in the app's private folder. You can delete it from the mug. When you press "Share my photo" on a mug, the app
 makes a new picture file from your photo alone and hands it to the app you choose on your phone; nothing goes to the
 developer. A photo you pick from the gallery is copied to the app's temporary folder while the app uses it, and that copy
 is then deleted. A copy of your collection that you pick to bring back also goes through the temporary folder, and is

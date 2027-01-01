@@ -248,12 +248,15 @@ Made by the owner on 2026-12-03 unless noted.
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
-- **Share my picture** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
+- **Share my photo** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
   (under it with large text). Never for a catalog picture: its image rights are not ours. The stored photo is drawn anew
   on a paper-coloured square of 800 x 800 px (a cut-out at 640 px, a plain photo at 720 px) and saved as `my-mug.png` in
   `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). Only pixels go into the file, and no
   name, text or link goes with it. The next share overwrites the file and the next start deletes it, never right after
-  the sheet closes, since the other app may still read it. No network and no permission. A closed sheet says nothing; a
+  the sheet closes, since the other app may still read it. On Android `share_plus` hands over a copy of its own,
+  `<cache>/share_plus/my-mug.png`; it stays, also after "Remove my photo", until `share_plus` shares something again or a
+  start finds it more than a day old (only that file is deleted, never the folder). No sheet opens if the user has left
+  the page, opened another one, or retaken or removed the photo before the picture is ready. No network and no permission. A closed sheet says nothing; a
   failure says so under the button.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
   a row, and the list ends above the tabs.

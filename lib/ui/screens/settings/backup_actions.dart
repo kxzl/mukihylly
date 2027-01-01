@@ -135,16 +135,19 @@ Future<bool> bringBack(
   }
 }
 
-/// With [again] the note has a "Try again" button.
+/// With [again] the note has a "Try again" button, but not while an Undo is on
+/// offer: with a button it would take that slip's place, and the Undo comes
+/// first. What failed can be started again from Settings.
 void _error(BuildContext context, String message, {VoidCallback? again}) {
   if (!context.mounted) return;
+  final retry = StickyNoteToast.isKeeping(context) ? null : again;
   StickyNoteToast.show(
     context,
     message: message,
     tint: StickyTint.heart,
     isError: true,
-    actionLabel: again == null ? null : Strings.scanRetry,
-    onAction: again,
+    actionLabel: retry == null ? null : Strings.scanRetry,
+    onAction: retry,
   );
 }
 
@@ -367,17 +370,13 @@ Future<void> importBackup(
   Future<void> tellLeft() async {
     final open = await page.note();
     if (open == null || !open.mounted) return;
-    // An Undo on offer comes first: with a button this note would take its
-    // place. "Try again" is in Settings too.
     _error(
       open,
       Strings.importLeft,
-      again: StickyNoteToast.isKeeping(open)
-          ? null
-          : () {
-              final now = _openPage(page.navigator);
-              if (now != null) importBackup(now);
-            },
+      again: () {
+        final now = _openPage(page.navigator);
+        if (now != null) importBackup(now);
+      },
     );
   }
 

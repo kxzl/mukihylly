@@ -590,4 +590,33 @@ void main() {
     await tester.pump(ms(1));
     expect(info.isGone, isTrue);
   });
+
+  testWidgets('a second error under a kept slip leaves the first one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    StickyNoteToast.show(
+      context,
+      message: 'removed',
+      actionLabel: 'Undo',
+      onAction: () {},
+      keep: true,
+    );
+    for (final message in ['not saved', 'no copy', 'no copy']) {
+      StickyNoteToast.show(context, message: message, isError: true);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('removed\nnot saved\nno copy'), findsOneWidget);
+
+    StickyNoteToast.withdraw(context, 'not saved');
+    await tester.pump();
+    expect(find.text('removed\nno copy'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+  });
 }

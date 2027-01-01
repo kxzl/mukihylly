@@ -537,8 +537,9 @@ class BackupService {
 
   /// [state], read from [document], with what stays from this phone. "Lines
   /// and letters", when the copy was made before there was such a setting: who
-  /// needs the Clear look keeps it. And "no" to the mug pictures, and that
-  /// they were asked about, so this phone is not asked again.
+  /// needs the Clear look keeps it. And "no" to the mug pictures, so who said
+  /// it on this phone is not asked again, and what [AppSettings.keepingEarned]
+  /// keeps.
   CollectionState _keepingPhone(CollectionState state, String document) {
     final phone = store.value.settings;
     final settings = (jsonDecode(document) as Map)['settings'];
@@ -552,8 +553,6 @@ class BackupService {
             picturesOfferDismissed:
                 state.settings.picturesOfferDismissed ||
                 phone.picturesOfferDismissed,
-            picturesAsked:
-                state.settings.picturesAsked || phone.picturesAsked,
           ),
       loaded: state.loaded,
       unknown: state.unknown,

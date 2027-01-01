@@ -223,6 +223,7 @@ void main() {
         unlockedScenes: ['treat-scene'],
         treatMessageShown: true,
         reviewAsked: true,
+        picturesAsked: true,
       ),
     );
 
@@ -232,6 +233,7 @@ void main() {
       expect(s.unlockedScenes, contains('treat-scene'));
       expect(s.treatMessageShown, isTrue);
       expect(s.reviewAsked, isTrue);
+      expect(s.picturesAsked, isTrue);
     }
 
     test('the answer about the pictures and what was unlocked, both', () async {
@@ -242,13 +244,12 @@ void main() {
         ..writeAsBytesSync(copy.readAsBytesSync());
       earn(phone.store);
       phone.store.updateSettings(
-        (s) => s.copyWith(picturesAsked: true, picturesOfferDismissed: true),
+        (s) => s.copyWith(picturesOfferDismissed: true),
       );
 
       await phone.service.apply(await phone.service.inspect(kept));
 
       expectEarned(phone.store);
-      expect(phone.store.value.settings.picturesAsked, isTrue);
       expect(phone.store.value.settings.picturesOfferDismissed, isTrue);
     });
 

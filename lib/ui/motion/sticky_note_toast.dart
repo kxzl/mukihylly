@@ -210,7 +210,7 @@ class StickyNoteToast extends StatefulWidget {
                   message: <String>[
                     message,
                     ?handle._under,
-                    ?handle._warning,
+                    ...handle._warnings,
                   ].join('\n'),
                   joints: joints,
                   tint: tint,
@@ -237,7 +237,9 @@ class StickyNoteToast extends StatefulWidget {
       keep,
     );
     // A warning printed on the kept slip goes on to the one that takes over.
-    if (keep && old != null && old._keeps) handle._warning = old._warning;
+    if (keep && old != null && old._keeps) {
+      handle._warnings.addAll(old._warnings);
+    }
     _shown[overlay] = handle;
     overlay.insert(entry);
     return handle;
@@ -251,8 +253,8 @@ class StickyNoteToast extends StatefulWidget {
   /// Takes [warning], printed under a kept slip, off it: it no longer holds.
   static void withdraw(BuildContext context, String warning) {
     final StickyNoteToastHandle? handle = _shown[Overlay.of(context)];
-    if (handle == null || handle._removed || handle._warning != warning) return;
-    handle._warning = null;
+    if (handle == null || handle._removed) return;
+    if (!handle._warnings.remove(warning)) return;
     handle._entry.markNeedsBuild();
   }
 
@@ -301,9 +303,10 @@ class StickyNoteToastHandle {
   final bool _hasAction;
   final bool _keeps;
 
-  /// The words of a later slip, printed under a kept one, and its warning.
+  /// The words of a later slip, printed under a kept one, and the warnings: a
+  /// later error does not hide an earlier one.
   String? _under;
-  String? _warning;
+  final List<String> _warnings = [];
   String? _stamped;
 
   /// How many open questions have put the slip out of sight.
@@ -320,7 +323,7 @@ class StickyNoteToastHandle {
 
   void _print(String message, {required bool isError, String? stamp}) {
     if (isError) {
-      _warning = message;
+      if (!_warnings.contains(message)) _warnings.add(message);
     } else {
       _under = message;
     }

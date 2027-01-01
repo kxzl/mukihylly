@@ -451,6 +451,61 @@ void main() {
   });
 
   group('Export my collection', () {
+    testWidgets('a late save that failed does not take an Undo away', (
+      tester,
+    ) async {
+      final store = fakeCollection(
+        entries: {
+          'a': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+          'b': CollectionEntry(mark: Mark.owned, added: DateTime(2026)),
+        },
+      );
+      final late = Completer<LatePick?>();
+      await tester.pumpWidget(
+        MukihyllyApp(
+          repository: fakeRepository(catalog: sampleCatalog()),
+          collection: store,
+          backup: _SlowLate(store, late),
+        ),
+      );
+      await tester.pumpAndSettle();
+      removeMark(tester.element(find.byType(BackupReminderHost)), 'b');
+      await tester.pump(const Duration(seconds: 1));
+
+      late.complete(const LateSave(done: false));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining(Strings.exportFailed), findsOneWidget);
+      expect(find.text(Strings.undo), findsOneWidget);
+      expect(find.text(Strings.scanRetry), findsNothing);
+      expect(store.undoHolds.holds('b'), isTrue);
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    testWidgets('bringing a copy back takes an Undo from before away', (
+      tester,
+    ) async {
+      final (store, backup) = await pumpSettings(tester);
+      removeMark(
+        tester.element(find.byType(BackupReminderHost, skipOffstage: false)),
+        'b',
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(Strings.undo), findsOneWidget);
+
+      await tester.tap(find.text(Strings.importTitle));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.importReplace));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Strings.importKeep));
+      await tester.pumpAndSettle();
+
+      expect(backup.applies, 1);
+      expect(find.text(Strings.undo), findsNothing);
+      expect(store.undoHolds.holds('b'), isFalse);
+    });
+
     testWidgets('a pick dropped by leaving the page does not take an Undo away', (
       tester,
     ) async {

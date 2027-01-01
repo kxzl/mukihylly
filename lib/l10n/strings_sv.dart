@@ -162,6 +162,7 @@ const Map<String, String> stringsSv = {
   'toastRemovedOwned': 'Borttagen från din hylla.',
   'toastRemovedWishlist': 'Borttagen från din önskelista.',
   'undo': 'Ångra',
+  'undoChanges': 'Ångra tar tillbaka dina {count} senaste ändringar.',
   'notHaveMug': 'Du har inte den här muggen.',
   'haveMug': 'Du har den här muggen',
   'iHaveMug': 'Jag har den här muggen',

@@ -162,6 +162,7 @@ const Map<String, String> stringsFi = {
   'toastRemovedOwned': 'Poistettu hyllystäsi.',
   'toastRemovedWishlist': 'Poistettu toivelistaltasi.',
   'undo': 'Kumoa',
+  'undoChanges': 'Kumoa peruu {count} viimeisintä muutosta.',
   'notHaveMug': 'Sinulla ei ole tätä mukia.',
   'haveMug': 'Sinulla on tämä muki',
   'iHaveMug': 'Minulla on tämä muki',

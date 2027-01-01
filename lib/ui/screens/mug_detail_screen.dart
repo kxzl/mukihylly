@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config.dart';
 import '../../data/scene_art_source.dart';
 import '../../l10n/l10n.dart';
 import '../../logic/parse_amount.dart';
@@ -16,6 +15,7 @@ import '../../models/mug.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
 import '../collection_scope.dart';
@@ -621,7 +621,7 @@ class _MugFloor extends StatelessWidget {
         if (entry?.photo != null && owned && CaptureScope.of(context) != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
-            child: _RemovePhoto(mugId: mug.id),
+            child: _RemovePhoto(mug: mug),
           ),
         if (guide != null)
           Padding(
@@ -991,18 +991,20 @@ class _TakePhoto extends StatelessWidget {
 
 /// "Remove my photo", low on the page, with a confirm.
 class _RemovePhoto extends StatelessWidget {
-  const _RemovePhoto({required this.mugId});
+  const _RemovePhoto({required this.mug});
 
-  final String mugId;
+  final Mug mug;
 
   Future<void> _remove(BuildContext context) async {
+    final mugId = mug.id;
     final store = CollectionScope.storeOf(context);
     if (refuseIfReadOnly(context, store)) return;
     final photos = CaptureScope.of(context)?.photos;
     final confirmed = await showPencilConfirm(
       context,
       title: Strings.photoRemoveTitle,
-      message: AppConfig.catalogPictures
+      // Only a picture that is on the phone can come back.
+      message: mugSourceOf(context, mug).image != null
           ? Strings.photoRemoveBody
           : Strings.photoRemoveBodyAlone,
       confirmLabel: Strings.photoRemoveConfirm,
@@ -1012,16 +1014,21 @@ class _RemovePhoto extends StatelessWidget {
     if (!confirmed) return;
     store.clearPhoto(mugId);
     // The file goes only once the saved collection no longer points at it: a
-    // kill in between must not leave a link to a deleted file. If the save
-    // fails the file stays (it is removed with the mark, or by a later
-    // removal).
-    if (await store.flushChecked()) {
-      await photos?.delete(
-        mugId,
-        safe: () =>
-            !store.readOnly && store.value.entryOf(mugId)?.photo == null,
-      );
+    // kill in between must not leave a link to a deleted file.
+    Future<void> delete() async => photos?.delete(
+      mugId,
+      safe: () => !store.readOnly && store.value.entryOf(mugId)?.photo == null,
+    );
+    if (await store.flushChecked()) return delete();
+    // The save failed, so the file stays until a later try works, also when
+    // this page is gone by then: nothing else would ever delete it.
+    void saved() {
+      if (store.saveFailed.value) return;
+      store.saveFailed.removeListener(saved);
+      delete();
     }
+
+    store.saveFailed.addListener(saved);
   }
 
   @override
@@ -1312,9 +1319,9 @@ class _ValueField extends StatefulWidget {
 }
 
 class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
-  /// The currency of this field, fixed while it is on screen, so clearing the
-  /// text and typing again does not change the currency under the user.
-  late final String _currency = widget.stored == null
+  /// The currency of this field, fixed while the user works in it, so clearing
+  /// the text and typing again does not change the currency under them.
+  late String _currency = widget.stored == null
       ? widget.displayCurrency.code
       : widget.storedCurrency;
 
@@ -1337,6 +1344,25 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
   static String _plain(num v) {
     if (v == v.roundToDouble()) return '${v.round()}';
     return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
+
+  /// A value stored by another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_ValueField old) {
+    super.didUpdateWidget(old);
+    final stored = widget.stored;
+    if (stored == old.stored && widget.storedCurrency == old.storedCurrency) {
+      return;
+    }
+    final currency = stored == null
+        ? widget.displayCurrency.code
+        : widget.storedCurrency;
+    // The user's own typing here: the text and the cursor stay.
+    if (stored == _amount && (stored == null || currency == _currency)) return;
+    _amount = stored;
+    _currency = currency;
+    _controller.text = stored == null ? '' : _plain(stored);
   }
 
   @override
@@ -1405,7 +1431,7 @@ class _NoteField extends StatefulWidget {
 
   final String mugId;
 
-  /// The stored note, read once when the field appears.
+  /// The stored note.
   final String? stored;
 
   @override
@@ -1416,6 +1442,17 @@ class _NoteFieldState extends State<_NoteField> with _SaysSaved<_NoteField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored ?? '',
   );
+
+  /// A note written on another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_NoteField old) {
+    super.didUpdateWidget(old);
+    if (widget.stored != old.stored &&
+        widget.stored != CollectionEntry.clipNote(_controller.text)) {
+      _controller.text = widget.stored ?? '';
+    }
+  }
 
   @override
   void dispose() {

@@ -1543,6 +1543,13 @@ abstract final class Strings {
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
 
+  /// The slip whose one Undo takes back several changes (2 or more).
+  static String undoChanges(int count) => _f(
+    'undoChanges',
+    'Undo takes back your last {count} changes.',
+    {'count': '$count'},
+  );
+
   // The mug page in words.
 
   /// The state of a mug that is not owned, on its page.

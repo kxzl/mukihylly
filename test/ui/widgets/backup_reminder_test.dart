@@ -8,7 +8,9 @@ import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/motion/motion_specs.dart';
 import 'package:mukihylly/ui/widgets/backup_reminder.dart';
+import 'package:mukihylly/ui/widgets/toggle_mark.dart';
 
 import '../../helpers/fake_catalog.dart';
 
@@ -61,6 +63,49 @@ void main() {
     phone.full = true;
     await save('c');
     expect(find.text(Strings.saveFailed), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    store.dispose();
+  });
+
+  testWidgets('"Not saved" does not take away the Undo of a removal', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(800, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final store =
+        CollectionStore(
+            file: _Phone(),
+            saveDelay: const Duration(milliseconds: 500),
+          )
+          ..value = CollectionState(
+            loaded: true,
+            entries: {
+              'a': CollectionEntry(
+                mark: Mark.owned,
+                added: DateTime(2026, 12, 1),
+              ),
+            },
+          );
+    await tester.pumpWidget(
+      MukihyllyApp(
+        repository: fakeRepository(catalog: sampleCatalog()),
+        collection: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    removeMark(tester.element(find.byType(Text).first), 'a');
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(store.saveFailed.value, isTrue);
+    // Both are said, on one slip, and it waits its 10 s again.
+    expect(find.textContaining(Strings.saveFailed), findsOneWidget);
+    expect(find.textContaining(Strings.toastRemovedOwned), findsOneWidget);
+    await tester.pump(MotionSpecs.noteHoldUndo - const Duration(seconds: 1));
+    await tester.tap(find.text(Strings.undo));
+    await tester.pumpAndSettle();
+    expect(store.value.isOwned('a'), isTrue);
     await tester.pumpWidget(const SizedBox());
     store.dispose();
   });

@@ -4,8 +4,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/models/catalog.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
@@ -127,6 +129,21 @@ class _Picture extends ImageProvider<_Picture> {
 
   @override
   int get hashCode => Object.hash(identityHashCode(log), id);
+}
+
+/// The same as bytes the phone can decode too.
+class _Bytes extends MemoryImage {
+  _Bytes(this.log) : super(Uint8List(3));
+
+  final _Log log;
+
+  @override
+  ImageStreamCompleter loadImage(MemoryImage key, ImageDecoderCallback decode) {
+    log.decoded.add(0);
+    return OneFrameImageStreamCompleter(
+      SynchronousFuture(ImageInfo(image: _Pixels(log, 0))),
+    );
+  }
 }
 
 void main() {
@@ -640,5 +657,71 @@ void main() {
     // The read under way ends before the test does.
     await tester.pumpWidget(const SizedBox());
     await wait(tester, const Duration(milliseconds: 100));
+  });
+
+  group('on Android the phone decodes the picture', () {
+    const channel = MethodChannel('no.slob.mukihylly/picture_decoder');
+    final calls = <MethodCall>[];
+
+    void answer(Object? Function() by) => TestDefaultBinaryMessengerBinding
+        .instance
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return by();
+        });
+
+    setUp(() {
+      calls.clear();
+      nativeDecoding = true;
+    });
+    tearDown(() {
+      nativeDecoding = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    Future<String> shown(WidgetTester tester) async {
+      await tester.pumpWidget(
+        PictureRingsBuilder(
+          image: _Bytes(log),
+          builder: (context, rings, {required failed}) => Text(
+            failed ? 'failed' : 'rings ${rings?.length}',
+            textDirection: TextDirection.ltr,
+          ),
+        ),
+      );
+      await wait(tester, const Duration(seconds: 1));
+      return tester.widget<Text>(find.byType(Text)).data!;
+    }
+
+    testWidgets('and nothing is read back from the graphics chip', (
+      tester,
+    ) async {
+      final pixels = Uint8List(8 * 8 * 4);
+      for (var y = 2; y < 6; y++) {
+        for (var x = 2; x < 6; x++) {
+          pixels[(y * 8 + x) * 4 + 3] = 255;
+        }
+      }
+      answer(() => {'rgba': pixels, 'width': 8, 'height': 8});
+      expect(await shown(tester), 'rings 1');
+      expect(calls.single.method, 'rgba');
+      expect(calls.single.arguments, {'bytes': Uint8List(3), 'maxSide': 128});
+      expect(log.decoded, isEmpty);
+      expect(log.read, isEmpty);
+    });
+
+    testWidgets('a picture it cannot decode has failed', (tester) async {
+      answer(() => throw PlatformException(code: 'failed'));
+      expect(await shown(tester), 'failed');
+      expect(log.read, isEmpty);
+    });
+
+    testWidgets('before Android 9 the engine still does it', (tester) async {
+      answer(() => null);
+      expect(await shown(tester), 'rings 1');
+      expect(log.read, [0]);
+    });
   });
 }

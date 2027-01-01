@@ -33,8 +33,8 @@ class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
   final bool _isAndroid;
   ml.SubjectSegmenter? _client;
 
-  /// Counts [release] calls: a warm-up that was overtaken by one makes no
-  /// client, which nobody would free.
+  /// Counts [release] calls: a warm-up or a cut that was overtaken by one makes
+  /// no client, which nobody would free.
   int _releases = 0;
 
   ml.SubjectSegmenter get _segmenter => _client ??= ml.SubjectSegmenter(
@@ -123,11 +123,17 @@ class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
     if (!_isAndroid) {
       throw const SegmenterUnavailable('ML Kit cutout is Android only');
     }
+    final releases = _releases;
+    void stillWanted() {
+      if (releases != _releases) throw const CutoutFailed('released');
+    }
+
     // The live scan's frames come as small BMP files: ML Kit reads them as
     // they are, which saves a decode and a PNG encode per look. If this phone
     // cannot, the PNG path below is used from then on.
     if (_bmpDirect && await _smallBmp(photo)) {
       try {
+        stillWanted();
         final result = await _segmenter.processImage(
           ml.InputImage.fromFilePath(photo.path),
         );
@@ -144,16 +150,12 @@ class MlKitSubjectSegmenter implements PixelSegmenter, CheckableSegmenter {
     }
     final File small;
     try {
-      final image = await decodeScaled(photo, maxSide: maxSide);
-      try {
-        small = await _tempFile(await toPng(image));
-      } finally {
-        image.dispose();
-      }
+      small = await _tempFile(await readScaledPng(photo, maxSide: maxSide));
     } catch (e) {
       throw CutoutFailed('The photo could not be read: $e');
     }
     try {
+      stillWanted();
       final result = await _segmenter.processImage(
         ml.InputImage.fromFilePath(small.path),
       );

@@ -1913,6 +1913,14 @@ abstract final class Strings {
   static String get scanGalleryFailed =>
       _t('scanGalleryFailed', 'The gallery could not be opened.');
 
+  /// While a chosen photo comes from a cloud folder, and when it did not.
+  static String get fetchingPhoto =>
+      _t('fetchingPhoto', 'Fetching the photo...');
+  static String get photoStalled => _t(
+    'photoStalled',
+    'The photo did not arrive. Check the internet and try again.',
+  );
+
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',
     'The mug could not be cut out of this photo. Try again.',

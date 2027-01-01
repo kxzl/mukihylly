@@ -202,11 +202,17 @@ class PluginCameraGateway implements CameraGateway {
         await screenTurned();
       }
     } on plugin.CameraException catch (e) {
-      if (mine != _generation) _overtaken(controller);
+      final error = mapCameraException(e);
+      // A refusal is told also when the open was overtaken, so that the screen
+      // does not ask again.
+      if (mine != _generation &&
+          error.failure != CameraFailure.permissionDenied) {
+        _overtaken(controller);
+      }
       diagnostics?.set('camera error', '${e.code}: ${e.description}');
-      _controller = null;
+      if (identical(_controller, controller)) _controller = null;
       _release(controller);
-      throw mapCameraException(e);
+      throw error;
     }
     if (mine != _generation) _overtaken(controller);
     _report(back, cameras.length, controller, watch.elapsedMilliseconds);

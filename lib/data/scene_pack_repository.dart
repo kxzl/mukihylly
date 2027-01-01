@@ -79,22 +79,48 @@ class ScenePackRepository extends ImagePackRepository {
     }
     final part = Directory('${target.path}.part');
     if (part.existsSync()) await part.delete(recursive: true);
-    for (final name in [scenePackIndex, ...files]) {
-      final out = File('${part.path}/$name');
-      await out.parent.create(recursive: true);
-      final sink = out.openWrite();
-      try {
-        await sink.addStream(reader.openRead(name));
-      } finally {
-        await sink.close();
+    try {
+      for (final name in [scenePackIndex, ...files]) {
+        final out = File('${part.path}/$name');
+        await out.parent.create(recursive: true);
+        final sink = out.openWrite();
+        try {
+          await sink.addStream(reader.openRead(name));
+        } finally {
+          await sink.close();
+        }
       }
+      if (target.existsSync()) await target.delete(recursive: true);
+      await part.rename(target.path);
+    } catch (_) {
+      // On a full phone the half-unpacked files would keep it full.
+      try {
+        if (part.existsSync()) await part.delete(recursive: true);
+      } catch (_) {
+        // The next download deletes it.
+      }
+      rethrow;
     }
-    if (target.existsSync()) await target.delete(recursive: true);
-    await part.rename(target.path);
     await writeVersion(folder, entry.version);
     await tmp.delete();
     await _dropOthers(folder, target);
     ScenePackLibrary.installed.value = InstalledScenes(scenes);
+  }
+
+  /// First drops what a killed app left half unpacked: with no pack on the
+  /// phone, [check] and its cleanup never run.
+  @override
+  Future<int> readVersion(Directory folder) async {
+    try {
+      await for (final item in folder.list()) {
+        if (item is Directory && item.path.endsWith('.part')) {
+          await item.delete(recursive: true);
+        }
+      }
+    } catch (_) {
+      // No folder, or a leftover that the next download deletes.
+    }
+    return super.readVersion(folder);
   }
 
   /// Reads the unpacked index of [version] and checks that every file it

@@ -64,6 +64,31 @@ void main() {
     );
   }
 
+  test(
+    'a first download that fails while unpacking leaves no half folder',
+    () async {
+      offer(await makeScenePack(temp, ['pencil-test-a']));
+      // A file where the unpacked folder belongs: the last step fails.
+      File('${folder().path}/v1').createSync(recursive: true);
+
+      await pack.download();
+
+      expect(pack.value.error, Strings.scenePackDownloadFailed);
+      expect(Directory('${folder().path}/v1.part').existsSync(), isFalse);
+    },
+  );
+
+  test(
+    'a half-unpacked folder of a killed app goes at the next start',
+    () async {
+      File('${folder().path}/v1.part/x').createSync(recursive: true);
+
+      await pack.restore();
+
+      expect(Directory('${folder().path}/v1.part').existsSync(), isFalse);
+    },
+  );
+
   test('nothing downloads until download is called', () async {
     offer(await makeScenePack(temp, ['pencil-test-a']));
     await pack.restore();

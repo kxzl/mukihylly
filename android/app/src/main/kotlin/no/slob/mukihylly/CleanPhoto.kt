@@ -62,6 +62,8 @@ class CleanPhoto(private val decoder: PictureDecoder, private val worker: Execut
     }
 
     private fun clean(inPath: String, out: File, maxSide: Int, minSide: Int, maxBytes: Int): Map<String, Int> {
+        // Dart gave up and deleted the folder: no decode for nothing, which My photo would wait behind.
+        if (out.parentFile?.isDirectory != true) throw Refused("failed")
         val picture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             decoder.load(inPath, maxSide)
         } else {

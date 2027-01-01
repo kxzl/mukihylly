@@ -23,6 +23,13 @@ void main() {
     expect(kotlin, isNot(contains('ImageDecoder.')));
   });
 
+  test('nothing is decoded for a folder that Dart has deleted', () {
+    final body = function('clean');
+    final gate = body.indexOf('out.parentFile?.isDirectory != true) throw');
+    expect(gate, isNot(-1));
+    expect(gate, lessThan(body.indexOf('decoder.load')));
+  });
+
   test('the copy is a new picture on white, without a gain map', () {
     final body = function('onWhite');
     expect(body, contains('Bitmap.createBitmap('));

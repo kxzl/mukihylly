@@ -18,7 +18,7 @@ void main() {
 
   test('it decodes with the picture decoder, not with one of its own', () {
     final body = function('clean');
-    expect(body, contains('decoder.load(inPath, maxSide)'));
+    expect(body, contains('decoder.load(inPath, maxSide, ownColours = true)'));
     expect(body, contains('decoder.loadOld(inPath, maxSide)'));
     expect(kotlin, isNot(contains('ImageDecoder.')));
   });
@@ -52,6 +52,16 @@ void main() {
     final body = function('handle');
     expect(body, contains('catch (e: Throwable)'));
     expect(kotlin, isNot(contains('e.message')));
+  });
+
+  test('a HEIC keeps its own colours until it is drawn', () {
+    final decoder = File('$folder/PictureDecoder.kt').readAsStringSync();
+    expect(decoder, contains('if (!ownColours) decoder.setTargetColorSpace('));
+    expect(
+      decoder,
+      contains('if (!ownColours) options.inPreferredColorSpace ='),
+    );
+    expect(function('onWhite'), contains('Bitmap.Config.ARGB_8888'));
   });
 
   test('only the first colour box of a HEIC counts', () {

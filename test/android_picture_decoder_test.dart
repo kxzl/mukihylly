@@ -34,15 +34,24 @@ void main() {
 
   test('HEIC: mirrored before Android 16, a second way on 16 only', () {
     expect(function('handle'), contains('load(path, maxSide)'));
-    expect(function('load'), contains('HEIF -> decodeHeif(path, maxSide)'));
+    // My photo asks for sRGB, as before.
+    expect(function('handle'), isNot(contains('ownColours')));
+    expect(
+      function('load'),
+      contains('HEIF -> decodeHeif(path, maxSide, ownColours)'),
+    );
     final body = function('decodeHeif');
     final before = body.indexOf('SDK_INT < Build.VERSION_CODES.BAKLAVA');
     final after = body.indexOf('SDK_INT > Build.VERSION_CODES.BAKLAVA');
-    final factory = body.indexOf('decodeWithFactory(path, maxSide)');
+    final factory = body.indexOf(
+      'decodeWithFactory(path, maxSide, ownColours)',
+    );
     expect(before, isNot(-1));
     expect(
       body.substring(before, after),
-      contains('mirrored(decode(source, maxSide), orientationOf(path))'),
+      contains(
+        'mirrored(decode(source, maxSide, ownColours), orientationOf(path))',
+      ),
     );
     expect(factory, greaterThan(body.indexOf('catch (e: IOException)')));
     expect(factory, greaterThan(after));

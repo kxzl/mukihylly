@@ -65,7 +65,8 @@ class CleanPhoto(private val decoder: PictureDecoder, private val worker: Execut
         // Dart gave up and deleted the folder: no decode for nothing, which My photo would wait behind.
         if (out.parentFile?.isDirectory != true) throw Refused("failed")
         val picture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            decoder.load(inPath, maxSide)
+            // In the file's own colours: onWhite converts them when it draws.
+            decoder.load(inPath, maxSide, ownColours = true)
         } else {
             decoder.loadOld(inPath, maxSide)
         }
@@ -86,8 +87,9 @@ class CleanPhoto(private val decoder: PictureDecoder, private val worker: Execut
     }
 
     /**
-     * A new sRGB picture with [picture] drawn on white: a JPEG has no transparency, and would turn it black. Being
-     * new, it has no gain map, which Android would write as a second picture into the JPEG.
+     * A new sRGB picture with [picture] drawn on white: a JPEG has no transparency, and would turn it black. Drawing
+     * converts the colours of a Display P3 picture. Being new, the result has no gain map, which Android would write
+     * as a second picture into the JPEG.
      */
     private fun onWhite(picture: Bitmap): Bitmap {
         val flat = Bitmap.createBitmap(picture.width, picture.height, Bitmap.Config.ARGB_8888)
@@ -119,9 +121,10 @@ class CleanPhoto(private val decoder: PictureDecoder, private val worker: Execut
     }
 
     /**
-     * True for a Display P3 HEIC (an iPhone's) that the phone's decoder reads as sRGB: then the pixels still hold
-     * the P3 numbers, although sRGB was asked for, and the colours look pale. A phone whose decoder does know the
-     * profile says so here, and has converted the pixels itself. JPEG profiles are always read.
+     * True for a Display P3 HEIC that the phone's decoder takes for sRGB, seen with a colour box that gives numbers
+     * instead of a profile: the pixels then hold the P3 numbers and nothing says so. Where the decoder reports the
+     * profile (an iPhone's ICC profile), the bitmap is tagged with it and [onWhite] converts. JPEG profiles are
+     * always read.
      */
     @RequiresApi(Build.VERSION_CODES.P)
     private fun isUnreadP3(path: String): Boolean {

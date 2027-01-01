@@ -50,6 +50,7 @@ Future<CollectionStore> _open(
   String? route,
   Size size = const Size(400, 900),
   CollectionStore? into,
+  int mugs = 12,
 }) async {
   tester.view
     ..physicalSize = size
@@ -58,7 +59,7 @@ Future<CollectionStore> _open(
   final store = into ?? fakeCollection(entries: entries);
   await tester.pumpWidget(
     MukihyllyApp(
-      repository: fakeRepository(catalog: seriesCatalog(12)),
+      repository: fakeRepository(catalog: seriesCatalog(mugs)),
       collection: store,
     ),
   );
@@ -201,10 +202,11 @@ void main() {
   testWidgets('a round number under an Undo slip is stamped on it', (
     tester,
   ) async {
+    // All in the list of mugs: only those count.
     final store = await _open(tester, {
-      for (var i = 0; i < 24; i++) 'x$i': _own(),
+      for (var i = 3; i < 27; i++) 'h$i': _own(),
       'h1': _own(),
-    });
+    }, mugs: 30);
     BuildContext inside() => tester.element(find.byType(Text).first);
     removeMark(inside(), 'h1');
     await tester.pumpAndSettle();
@@ -248,6 +250,9 @@ void main() {
     expect(_key('page-undo'), findsOneWidget);
 
     store.swapIn(CollectionState(loaded: true, entries: {'h5': _own()}));
+    // Tapped before the page is drawn again, while the button is still there.
+    await tester.tap(_key('page-undo'));
+    expect(store.value.ownedIds.toSet(), {'h5'});
     await tester.pumpAndSettle();
 
     expect(_key('page-undo'), findsNothing);

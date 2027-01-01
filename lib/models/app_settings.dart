@@ -176,6 +176,16 @@ class AppSettings {
   /// True once "Not now" was said to the pictures offer on Find a mug.
   final bool picturesOfferDismissed;
 
+  /// These settings, from a copy or from kept mugs that may be older, with
+  /// what [phone] has earned and done kept: an unlocked scene stays unlocked,
+  /// and the rating request is made once per install.
+  AppSettings keepingEarned(AppSettings phone) => copyWith(
+    unlockedScenes: {...unlockedScenes, ...phone.unlockedScenes}.toList(),
+    treatUnlocked: treatUnlocked || phone.treatUnlocked,
+    treatMessageShown: treatMessageShown || phone.treatMessageShown,
+    reviewAsked: reviewAsked || phone.reviewAsked,
+  );
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,

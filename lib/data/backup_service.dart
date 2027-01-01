@@ -449,7 +449,9 @@ class BackupService {
         // A side folder of an import that was cut off belongs to the current
         // collection: it goes back before that one is set aside.
         await _recoverNow(await documents());
+        final phone = store.value.settings;
         await store.restoreSetAside(aside);
+        store.updateSettings((s) => s.keepingEarned(phone));
       });
     } finally {
       busy = false;
@@ -542,12 +544,14 @@ class BackupService {
     final hasLook = settings is Map && settings.containsKey('clear');
     return CollectionState(
       entries: state.entries,
-      settings: state.settings.copyWith(
-        clear: hasLook ? null : phone.clear,
-        picturesOfferDismissed:
-            state.settings.picturesOfferDismissed ||
-            phone.picturesOfferDismissed,
-      ),
+      settings: state.settings
+          .keepingEarned(phone)
+          .copyWith(
+            clear: hasLook ? null : phone.clear,
+            picturesOfferDismissed:
+                state.settings.picturesOfferDismissed ||
+                phone.picturesOfferDismissed,
+          ),
       loaded: state.loaded,
       unknown: state.unknown,
     );

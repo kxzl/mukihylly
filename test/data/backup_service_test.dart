@@ -217,6 +217,58 @@ void main() {
       expect(status.lastFileAt, isNotNull);
     });
 
+    void earn(CollectionStore store) => store.updateSettings(
+      (s) => s.copyWith(
+        treatUnlocked: true,
+        unlockedScenes: ['treat-scene'],
+        treatMessageShown: true,
+        reviewAsked: true,
+      ),
+    );
+
+    void expectEarned(CollectionStore store) {
+      final s = store.value.settings;
+      expect(s.treatUnlocked, isTrue);
+      expect(s.unlockedScenes, contains('treat-scene'));
+      expect(s.treatMessageShown, isTrue);
+      expect(s.reviewAsked, isTrue);
+    }
+
+    test('what was unlocked, when an older copy is brought back', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final kept = File('${root.path}/old.mkh')..writeAsBytesSync(
+        copy.readAsBytesSync(),
+      );
+      earn(phone.store);
+
+      await phone.service.apply(await phone.service.inspect(kept));
+
+      expectEarned(phone.store);
+      await phone.store.flush();
+      final again = CollectionStore(
+        file: CollectionFile(() async => phone.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expectEarned(again);
+    });
+
+    test('what was unlocked, when the mugs from before come back', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final replaced = await phone.service.apply(
+        await phone.service.inspect(copy),
+      );
+      earn(phone.store);
+
+      await phone.service.restoreSetAside(replaced);
+
+      expectEarned(phone.store);
+    });
+
   });
 
   late Directory root;

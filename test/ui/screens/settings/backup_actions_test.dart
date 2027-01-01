@@ -19,6 +19,8 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/settings/backup_actions.dart';
+import 'package:mukihylly/ui/widgets/backup_reminder.dart';
+import 'package:mukihylly/ui/widgets/toggle_mark.dart';
 
 import '../../../helpers/answers.dart';
 import '../../../helpers/fake_catalog.dart';
@@ -449,6 +451,37 @@ void main() {
   });
 
   group('Export my collection', () {
+    for (final (end, message) in [
+      ('saved', () => Strings.copySaved),
+      ('failed', () => Strings.exportFailed),
+    ]) {
+      testWidgets('a save that ends "$end" does not take an Undo away', (
+        tester,
+      ) async {
+        final (store, backup) = await pumpSettings(tester, onPhone: true);
+        final saving = backup.saving = Completer<bool>();
+        await tester.tap(find.text(Strings.copyOnPhone));
+        await tester.pump();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        removeMark(tester.element(find.byType(BackupReminderHost)), 'b');
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text(Strings.undo), findsOneWidget);
+
+        end == 'saved'
+            ? saving.complete(true)
+            : saving.completeError(PlatformException(code: end));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        // Printed under the Undo slip, whose photo stays held.
+        expect(find.textContaining(message()), findsOneWidget);
+        expect(find.text(Strings.undo), findsOneWidget);
+        expect(store.undoHolds.holds('b'), isTrue);
+        await tester.pump(const Duration(seconds: 15));
+      });
+    }
+
     for (final (button, label) in [
       ('Save a copy now', () => Strings.copyNow),
       ('Bring a copy back', () => Strings.importTitle),

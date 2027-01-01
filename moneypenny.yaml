@@ -92,6 +92,8 @@ owner_paths:
   - android/app/build.gradle.kts
   - android/app/src/main/AndroidManifest.xml
   - tools/release/**
+  # Made from tools/release/notes/, and a test compares them: both must come from the same side.
+  - CHANGELOG.md
   - tools/publish/**
   - tools/catalog-worker/**
   - tools/l10n_strings.dart

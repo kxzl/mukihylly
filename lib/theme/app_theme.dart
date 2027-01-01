@@ -1689,7 +1689,7 @@ abstract final class BookTokens {
   static const int imageCacheBytes = 24 << 20;
 
   /// Scroll parallax: how far each depth moves per scrolled dp. The floor
-  /// moves with the list; everything stops at `SceneDiorama.maxScroll`.
+  /// moves with the list; the stage stops when the floor reaches the header.
   static const double parallaxWall = 0.25;
   static const double parallaxFar = 0.45;
   static const double parallaxMid = 0.65;

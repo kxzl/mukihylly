@@ -388,6 +388,8 @@ const Map<String, String> stringsFi = {
   'captureError': 'Kamera ei toiminut. Sulje tämä sivu ja yritä uudelleen.',
   'photoAdd': 'Lisää oma kuva',
   'photoReplace': 'Ota kuva uudelleen',
+  'photoShare': 'Jaa oma kuva',
+  'photoShareFailed': 'Kuvaa ei voitu jakaa. Tarkista, että puhelimessa on vapaata tilaa, ja yritä uudelleen.',
   'photoRemove': 'Poista oma kuva',
   'photoRemoveTitle': 'Poistetaanko kuvasi?',
   'photoRemoveBody':

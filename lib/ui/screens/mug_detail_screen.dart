@@ -562,7 +562,11 @@ class _MugFloor extends StatelessWidget {
         // Right under "You have this mug", on the first screen.
         if (entry != null && owned && CaptureScope.of(context) != null) ...[
           const SizedBox(height: AppSpacing.s),
-          _TakePhoto(mugId: mug.id, hasPhoto: entry.photo != null),
+          _PhotoButtons(
+            key: ValueKey('photo-buttons-${mug.id}'),
+            mugId: mug.id,
+            hasPhoto: entry.photo != null,
+          ),
         ],
         if (!owned) ...[
           const SizedBox(height: AppSpacing.s),
@@ -968,25 +972,112 @@ class _OwnedSinceRow extends StatelessWidget {
   }
 }
 
-/// "Add my photo", or "Retake my photo" when there is one. Only for owned mugs.
-class _TakePhoto extends StatelessWidget {
-  const _TakePhoto({required this.mugId, required this.hasPhoto});
+/// "Add my photo", or, when there is one, "Retake my photo" with "Share my
+/// picture" beside it (under it with large text). Only for owned mugs.
+class _PhotoButtons extends StatefulWidget {
+  const _PhotoButtons({super.key, required this.mugId, required this.hasPhoto});
 
   final String mugId;
   final bool hasPhoto;
 
   @override
-  Widget build(BuildContext context) => PencilButton(
-    key: const ValueKey('photo-add'),
-    index: 2,
-    primary: false,
-    onPressed: () {
-      final store = CollectionScope.storeOf(context);
-      if (refuseIfReadOnly(context, store)) return;
-      MyPhotoScreen.open(context, mugId);
-    },
-    label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
-  );
+  State<_PhotoButtons> createState() => _PhotoButtonsState();
+}
+
+class _PhotoButtonsState extends State<_PhotoButtons> {
+  /// A second tap while the sheet is on its way does nothing.
+  bool _sharing = false;
+  bool _failed = false;
+
+  void _take() {
+    final store = CollectionScope.storeOf(context);
+    if (refuseIfReadOnly(context, store)) return;
+    MyPhotoScreen.open(context, widget.mugId);
+  }
+
+  /// Shares the user's own photo, never a catalog picture: only the file the
+  /// entry points at is read. It changes nothing, so it also works in a
+  /// session that saves nothing.
+  Future<void> _share(BuildContext button) async {
+    if (_sharing) return;
+    _sharing = true;
+    if (_failed) setState(() => _failed = false);
+    final services = CaptureScope.of(context)!;
+    final store = CollectionScope.storeOf(context);
+    final box = button.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    try {
+      // Read under the mug's lock, so no retake or conversion moves the file.
+      final (bytes, cutout) = await services.photos.locked(
+        widget.mugId,
+        () async {
+          final entry = store.value.entryOf(widget.mugId)!;
+          return (
+            await services.photos.file(entry.photo!).readAsBytes(),
+            entry.photoCutout,
+          );
+        },
+      );
+      await services.sharePicture(bytes, cutout: cutout, origin: origin);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      _sharing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final beside = widget.hasPhoto && !_stack(context);
+    final take = PencilButton(
+      key: const ValueKey('photo-add'),
+      index: 2,
+      primary: false,
+      tight: beside,
+      onPressed: _take,
+      label: widget.hasPhoto ? Strings.photoReplace : Strings.photoAdd,
+    );
+    if (!widget.hasPhoto) return take;
+    final share = Builder(
+      builder: (button) => PencilButton(
+        key: const ValueKey('photo-share'),
+        index: 3,
+        primary: false,
+        tight: beside,
+        maxLines: 3,
+        onPressed: () => _share(button),
+        label: Strings.photoShare,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: [
+        if (beside)
+          Row(
+            spacing: AppSpacing.s,
+            children: [
+              Expanded(child: take),
+              Expanded(child: share),
+            ],
+          )
+        else ...[
+          take,
+          share,
+        ],
+        if (_failed)
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              Strings.photoShareFailed,
+              key: const ValueKey('share-failed'),
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// "Remove my photo", low on the page, with a confirm.

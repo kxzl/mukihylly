@@ -1000,6 +1000,29 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('one missed look at a mug left standing frees nothing', (
+      tester,
+    ) async {
+      var missNext = false;
+      FrameOutcome look() {
+        if (!missNext) return matched(run('alpha'));
+        missNext = false;
+        return const FrameEmpty(FrameTimings(), 'refused');
+      }
+
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 1600);
+      await pick(tester, rig, 'alpha');
+      await rig.feed(tester, 800);
+      // The next look, the slow recheck of the still scene, misses the mug.
+      missNext = true;
+      await rig.feed(tester, 10000);
+      expect(missNext, isFalse, reason: 'the miss happened');
+      expect(strip, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('after 1.5 s of empty outline it comes back as a copy', (
       tester,
     ) async {

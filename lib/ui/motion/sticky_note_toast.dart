@@ -4,7 +4,6 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
-import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../book/book_tabs.dart';
 import '../pencil/pencil_widgets.dart';
@@ -286,8 +285,7 @@ class StickyNoteToast extends StatefulWidget {
     // on a slip of its own goes on to the next slip, and no further.
     final List<_Warning> carried = [
       ...warnings,
-      if (old != null && (old._bare || (keep && old._keeps)))
-        ...old._warnings,
+      if (old != null && (old._bare || (keep && old._keeps))) ...old._warnings,
     ];
     // Long enough to read what is carried.
     final Duration holdFor =

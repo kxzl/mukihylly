@@ -66,7 +66,7 @@ class _SafeScreenState extends State<SafeScreen> {
   /// first. Read once, so the rows do not move while the page is open.
   late final bool _unread = () {
     final store = CollectionScope.storeOf(context);
-    return store.locked || store.keptBadFile;
+    return store.staysReadOnly || store.keptBadFile;
   }();
 
   /// Counts the kept collections deleted here: the size is measured again.

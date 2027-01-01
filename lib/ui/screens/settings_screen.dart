@@ -185,7 +185,7 @@ class _SafeLine extends StatelessWidget {
         final problem = status.problem;
         // A failing copy is told also when the saved mugs could not be read.
         final notices = [
-          if (store.locked)
+          if (store.staysReadOnly)
             Strings.collectionLocked(moveFailed: store.moveFailed)
           else if (store.keptBadFile)
             Strings.collectionSetAside,

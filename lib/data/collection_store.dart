@@ -143,11 +143,11 @@ class CollectionStore extends ValueNotifier<CollectionState> {
 
   /// True when the session stays [readOnly] until the next start. What a page
   /// says about that it asks here, so a swap is never called a failure.
-  bool get locked => readOnly && !swapping;
+  bool get staysReadOnly => readOnly && !swapping;
 
   /// True when the saved mugs could not be read this session, so which mugs
   /// the user has is not known: no page may say that one is missing.
-  bool get marksUnknown => locked && !moveFailed;
+  bool get marksUnknown => staysReadOnly && !moveFailed;
 
   /// The mugs with an Undo on offer: their photo files stay.
   final UndoHolds undoHolds = UndoHolds();

@@ -148,7 +148,7 @@ void _replacedAll(BuildContext context) {
 /// True, with a note, when a swap broke off half way: the next start finishes
 /// it. Nothing is saved until then, so an Undo from before can do nothing.
 bool _tellBrokenOff(BuildContext context, CollectionStore store) {
-  if (!store.locked) return false;
+  if (!store.staysReadOnly) return false;
   StickyNoteToast.dismissAction(context);
   return refuseIfReadOnly(context, store);
 }

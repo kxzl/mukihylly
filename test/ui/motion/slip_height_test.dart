@@ -35,9 +35,7 @@ void main() {
           L10n.setLanguage(language);
           addTearDown(() => L10n.setLanguage('en'));
           addTearDown(tester.view.reset);
-          addTearDown(
-            tester.platformDispatcher.clearTextScaleFactorTestValue,
-          );
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           taps = 0;
           await tester.pumpWidget(
             MaterialApp(

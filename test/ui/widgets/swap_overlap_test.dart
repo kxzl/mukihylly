@@ -91,7 +91,7 @@ void main() {
           .then((_) => true, onError: (_) => false);
       await tester.pump();
       expect(store.readOnly && store.swapping, isTrue);
-      expect(store.marksUnknown || store.locked, isFalse);
+      expect(store.marksUnknown || store.staysReadOnly, isFalse);
 
       toggleMark(_home(tester), 'h3', Mark.owned);
       await _second(tester);
@@ -119,7 +119,7 @@ void main() {
       expect(store.swapping, isFalse);
       expect(store.swapCount, end == 'works' ? 1 : 0);
       expect(store.readOnly, end == 'breaks off');
-      expect(store.locked, end == 'breaks off');
+      expect(store.staysReadOnly, end == 'breaks off');
       expect(store.marksUnknown, isFalse);
 
       await _second(tester);

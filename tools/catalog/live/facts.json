@@ -622,24 +622,31 @@
   "o-mini-kjaerlighetsgave": {
    "set": {
     "year": 2026,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "edition": "seasonal"
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "edition": "regular"
    },
    "sure": {
     "year": "certain",
-    "size_l": "certain"
+    "size_l": "certain",
+    "edition": "certain"
    },
    "why": [
     "The 2026 Gift of Love collection.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "edition: regular -> seasonal. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
     "https://moomin.com/en/blog/gift-of-love-moomin-mug",
     "https://finmug.fi/en/products/mini-moomin-mug-gift-of-love",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://rightsandbrands.com/news/gift-of-love-moomin-arabias-end-of-year-festive-collection",
+    "https://moominarabia.com/collections/gift-of-love",
+    "https://moominarabia.com/products/moomin-mini-mug-gift-of-love"
    ]
   },
   "o-mini-bisamrotta": {
@@ -711,47 +718,71 @@
   "o-mini-summer-dance": {
    "set": {
     "year": 2026,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "edition": "limited",
+    "retired": 2026
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "edition": "regular",
+    "retired": null
    },
    "sure": {
     "year": "certain",
-    "size_l": "certain"
+    "size_l": "certain",
+    "edition": "certain",
+    "retired": "certain"
    },
    "why": [
     "The Swedish 2026 collection.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "edition: regular -> limited. Approved by the owner on 2027-01-01 (catalog check).",
+    "retired: empty -> 2026. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
     "https://moomin.com/en/mugs/page/11",
     "https://finmug.fi/en/products/mini-moomin-mug-summer-dance",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://grandrelations.com/pressrelease/moomin-arabia-lanserar-en-exklusiv-sverige-kollektion-i-en-begransad-upplaga-for-alla-somriga-sammankomster",
+    "https://amandasstockholm.se/produkt/mumin-mini-mugg-sommardans",
+    "https://nordicnest.se/varumarken/moomin-arabia/sommardans-mumin-minimugg",
+    "https://lillastork.se/produkt/arabia-muminmugg-sommardans-6-pack"
    ]
   },
   "o-mini-ferieklar": {
    "set": {
     "year": 2026,
-    "size_l": 0.012
+    "size_l": 0.012,
+    "edition": "seasonal",
+    "retired": 2026
    },
    "was": {
     "year": null,
-    "size_l": null
+    "size_l": null,
+    "edition": "regular",
+    "retired": null
    },
    "sure": {
     "year": "certain",
-    "size_l": "certain"
+    "size_l": "certain",
+    "edition": "certain",
+    "retired": "certain"
    },
    "why": [
     "The 2026 summer collection.",
-    "Mini mugs hold 12 ml (maker)."
+    "Mini mugs hold 12 ml (maker).",
+    "edition: regular -> seasonal. Approved by the owner on 2027-01-01 (catalog check).",
+    "retired: empty -> 2026. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
     "https://moomin.com/en/blog/moomin-2026-summer-collection",
     "https://finmug.fi/en/products/mini-moomin-mug-holiday-rush",
-    "https://moominarabia.com/products/moomin-minimug-love"
+    "https://moominarabia.com/products/moomin-minimug-love",
+    "https://moomin.com/sv/blogg/moomin-arabia-2026-sommarkollektion",
+    "https://elle.se/decoration/moomin-arabia-slapper-charmig-sommarkollektion/11374164",
+    "https://nordicnest.se/varumarken/moomin-arabia/redo-for-semester-mumin-minimugg",
+    "https://moominarabia.com/en-gb/products/moomin-mini-mug-holiday-rush"
    ]
   },
   "o-mini-haru-mummitrollet": {
@@ -1169,43 +1200,56 @@
   "m-x-muumitytto": {
    "set": {
     "series": "Other cups",
-    "name": "Moomin Girl (children's mug)"
+    "name": "Moomin Girl (children's mug)",
+    "size_l": 0.2
    },
    "was": {
     "series": "Character mugs",
-    "name": "Moomin Girl (Muumityttö)"
+    "name": "Moomin Girl (Muumityttö)",
+    "size_l": null
    },
    "sure": {
     "series": "certain",
-    "name": "certain"
+    "name": "certain",
+    "size_l": "certain"
    },
    "why": [
-    "A mug from a children's set, not one of the numbered mug series."
+    "A mug from a children's set, not one of the numbered mug series.",
+    "size_l: empty -> 0.2. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
     "https://fi.wikipedia.org/wiki/Muumimuki",
-    "https://finmug.fi/en/products/muumimuki-muumityttoe"
+    "https://finmug.fi/en/products/muumimuki-muumityttoe",
+    "https://keravanloyto.com/tuote/arabia-moomin-childrens-mug-muumitytto-moomin-girl",
+    "https://damstens.com/collections/pottery-glass-glass-art-glass-scandinavian-other-scandinavian-art-glass/products/moomingirl",
+    "https://iamcollectables.fi/product/vintage-arabia-moomingirl-childrens-mug-red-1992-1997"
    ]
   },
   "m-x-muumipoika": {
    "set": {
     "series": "Other cups",
-    "name": "Moomin Boy (children's mug)"
+    "name": "Moomin Boy (children's mug)",
+    "size_l": 0.2
    },
    "was": {
     "series": "Character mugs",
-    "name": "Moomin Boy (Muumipoika)"
+    "name": "Moomin Boy (Muumipoika)",
+    "size_l": null
    },
    "sure": {
     "series": "certain",
-    "name": "certain"
+    "name": "certain",
+    "size_l": "certain"
    },
    "why": [
-    "A mug from a children's set, not one of the numbered mug series."
+    "A mug from a children's set, not one of the numbered mug series.",
+    "size_l: empty -> 0.2. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
     "https://fi.wikipedia.org/wiki/Muumimuki",
-    "https://finmug.fi/en/products/muumimuki-muumityttoe"
+    "https://finmug.fi/en/products/muumimuki-muumityttoe",
+    "https://damstens.com/products/moominboy",
+    "https://mukify.com/en/arabia-moomin-children-s-dishes-moomin-boy-1992-1997"
    ]
   },
   "o-abc-a": {
@@ -1423,19 +1467,26 @@
   },
   "o-gift-of-love": {
    "set": {
-    "series": "Special editions"
+    "series": "Special editions",
+    "edition": "seasonal"
    },
    "was": {
-    "series": "Other cups"
+    "series": "Other cups",
+    "edition": "regular"
    },
    "sure": {
-    "series": "certain"
+    "series": "certain",
+    "edition": "certain"
    },
    "why": [
-    "Owner's decision of 25 Dec 2026: it belongs to Special editions."
+    "Owner's decision of 25 Dec 2026: it belongs to Special editions.",
+    "edition: regular -> seasonal. Approved by the owner on 2027-01-01 (catalog check)."
    ],
    "sources": [
-    "https://www.moominarabia.com/products/moomin-mug-0-3l-gift-of-love"
+    "https://www.moominarabia.com/products/moomin-mug-0-3l-gift-of-love",
+    "https://moominarabia.com/collections/gift-of-love",
+    "https://lillastork.se/produkt/arabia-muminmugg-karleksgava-sasongsmugg-2026",
+    "https://glasprinsen.se/produkt/arabia-mumin-moomin-mugg-karleksgava-design-tove-jansson"
    ]
   },
   "o-rebel-club-talk-it-all-out-0-4-l": {
@@ -1504,6 +1555,191 @@
    ],
    "sources": [
     "https://www.moominarabia.com/products/moomin-mug-0-4l-rebel-club"
+   ]
+  },
+  "m-142": {
+   "set": {
+    "retired": 2025,
+    "edition": "limited"
+   },
+   "was": {
+    "retired": 2024,
+    "edition": "regular"
+   },
+   "sure": {
+    "retired": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "retired: 2024 -> 2025. Approved by the owner on 2027-01-01 (catalog check).",
+    "edition: regular -> limited. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://kesko.fi/media/uutiset-ja-tiedotteet/lehdistotiedotteet/2024/muumiperheen-arjen-juhlaa-nostalgisin-kuvituksin--uusi-kokoelma-vain-k-ruokakaupoista-rajoitetun-ajan",
+    "https://muumimukitrahaksi.fi/en/product/moomin-mug-moomintroll-0-4l-2024-label",
+    "https://moomin.com/en/mugs/page/9"
+   ]
+  },
+  "m-143": {
+   "set": {
+    "retired": 2025,
+    "edition": "limited"
+   },
+   "was": {
+    "retired": 2024,
+    "edition": "regular"
+   },
+   "sure": {
+    "retired": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "retired: 2024 -> 2025. Approved by the owner on 2027-01-01 (catalog check).",
+    "edition: regular -> limited. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://kesko.fi/media/uutiset-ja-tiedotteet/lehdistotiedotteet/2024/muumiperheen-arjen-juhlaa-nostalgisin-kuvituksin--uusi-kokoelma-vain-k-ruokakaupoista-rajoitetun-ajan",
+    "https://moomin.com/en/mugs/page/9"
+   ]
+  },
+  "m-144": {
+   "set": {
+    "retired": 2025,
+    "edition": "limited"
+   },
+   "was": {
+    "retired": 2024,
+    "edition": "regular"
+   },
+   "sure": {
+    "retired": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "retired: 2024 -> 2025. Approved by the owner on 2027-01-01 (catalog check).",
+    "edition: regular -> limited. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://kesko.fi/media/uutiset-ja-tiedotteet/lehdistotiedotteet/2024/muumiperheen-arjen-juhlaa-nostalgisin-kuvituksin--uusi-kokoelma-vain-k-ruokakaupoista-rajoitetun-ajan",
+    "https://muumimukitrahaksi.fi/tuote/muumimuki-niiskuneiti-04l-2024",
+    "https://k-ruoka.fi/kauppa/tuote/muumi-muki-04l-niiskuneiti-6411801018141"
+   ]
+  },
+  "m-145": {
+   "set": {
+    "retired": 2025,
+    "edition": "limited"
+   },
+   "was": {
+    "retired": 2024,
+    "edition": "regular"
+   },
+   "sure": {
+    "retired": "certain",
+    "edition": "certain"
+   },
+   "why": [
+    "retired: 2024 -> 2025. Approved by the owner on 2027-01-01 (catalog check).",
+    "edition: regular -> limited. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://kesko.fi/media/uutiset-ja-tiedotteet/lehdistotiedotteet/2024/muumiperheen-arjen-juhlaa-nostalgisin-kuvituksin--uusi-kokoelma-vain-k-ruokakaupoista-rajoitetun-ajan",
+    "https://muumimukitrahaksi.fi/en/product/moomin-mug-family-0-4l-2024",
+    "https://k-ruoka.fi/kauppa/tuote/muumi-muki-04l-perhe-6411801018127"
+   ]
+  },
+  "m-58": {
+   "set": {
+    "retired": 2013
+   },
+   "was": {
+    "retired": 2012
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "retired: 2012 -> 2013. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://moomin.com/en/blog/moomin-mugs",
+    "https://vintageunelmia.fi/wp/kaikki-mita-sinun-tulee-tietaa-arabian-muumimukeista-arabia-moomin-mugs",
+    "https://blog.mukify.com/fi/tuotannosta-poistuvat-muumimukit"
+   ]
+  },
+  "m-146": {
+   "set": {
+    "retired": 2025
+   },
+   "was": {
+    "retired": 2024
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "retired: 2024 -> 2025. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://rightsandbrands.com/news/moomin-arabias-2024-winter-seasonal-collection",
+    "https://moomin.no/blogs/mummiblogg/moominarabia-vinterkolleksjon-skihopp",
+    "https://grandrelations.com/pressrelease/hoppa-in-i-vinterns-nojen-med-moomin-arabias-utokade-vinterkollektion"
+   ]
+  },
+  "m-167": {
+   "set": {
+    "retired": 2026
+   },
+   "was": {
+    "retired": 2025
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "retired: 2025 -> 2026. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://rightsandbrands.com/news/moomin-arabia-festive-moments",
+    "https://kokoelma.fi/muumimukit/kausimukit",
+    "https://finnstyle.com/products/arabia-moomin-ice-swimming-mug-2025"
+   ]
+  },
+  "m-171": {
+   "set": {
+    "retired": 2026
+   },
+   "was": {
+    "retired": null
+   },
+   "sure": {
+    "retired": "certain"
+   },
+   "why": [
+    "retired: empty -> 2026. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://moominarabia.com/pages/love-30-faq",
+    "https://muumimukitrahaksi.fi/en/product/moomin-mug-love-30th-anniversary-limited-edition-2026-new"
+   ]
+  },
+  "o-tea-26-cl-haru-gronn": {
+   "set": {
+    "year": 2026
+   },
+   "was": {
+    "year": null
+   },
+   "sure": {
+    "year": "certain"
+   },
+   "why": [
+    "year: empty -> 2026. Approved by the owner on 2027-01-01 (catalog check)."
+   ],
+   "sources": [
+    "https://moominarabia.com/products/moomin-tea-mug-26cl-haru-green",
+    "https://facebook.com/muumimukitrahaksi/posts/moomin-arabian-suosittu-haru-kokoelma-laajenee-vihre%C3%A4ns%C3%A4vyisill%C3%A4-tuotteilla-tila/1610533430877536",
+    "https://muumimukitrahaksi.fi/en/product/moomin-tea-mug-haru-green-2024-label"
    ]
   }
  }

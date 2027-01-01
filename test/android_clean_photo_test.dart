@@ -1,0 +1,57 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// The Kotlin side has no tests of its own, so this reads the source of
+/// `CleanPhoto.kt` for what a phone would show only now and then.
+void main() {
+  const folder = 'android/app/src/main/kotlin/no/slob/mukihylly';
+  final kotlin = File('$folder/CleanPhoto.kt').readAsStringSync();
+
+  /// One function, up to the next.
+  String function(String name) {
+    final start = kotlin.indexOf('fun $name(');
+    expect(start, isNot(-1), reason: name);
+    final end = kotlin.indexOf(' fun ', start);
+    return kotlin.substring(start, end == -1 ? kotlin.length : end);
+  }
+
+  test('it decodes with the picture decoder, not with one of its own', () {
+    final body = function('clean');
+    expect(body, contains('decoder.load(inPath, maxSide)'));
+    expect(body, contains('decoder.loadOld(inPath, maxSide)'));
+    expect(kotlin, isNot(contains('ImageDecoder.')));
+  });
+
+  test('the copy is a new picture on white, without a gain map', () {
+    final body = function('onWhite');
+    expect(body, contains('Bitmap.createBitmap('));
+    expect(body, contains('drawColor(Color.WHITE)'));
+    expect(body, contains('flat.gainmap = null'));
+    expect(function('clean'), contains('write(flat, out, maxBytes)'));
+  });
+
+  test('no file is copied, and the half-written one goes', () {
+    for (final way in ['copyTo', 'copyRecursively', 'Files.copy']) {
+      expect(kotlin, isNot(contains(way)));
+    }
+    final body = function('write');
+    expect(body, contains('Bitmap.CompressFormat.JPEG'));
+    expect(body, contains(RegExp(r'finally \{\s*part\.delete\(\)')));
+    expect(kotlin, contains('intArrayOf(95, 90, 85)'));
+  });
+
+  test('no memory is a refused photo, and no message leaves', () {
+    final body = function('handle');
+    expect(body, contains('catch (e: Throwable)'));
+    expect(kotlin, isNot(contains('e.message')));
+  });
+
+  test('the channel is registered', () {
+    expect(
+      File('$folder/MainActivity.kt').readAsStringSync(),
+      contains('CleanPhoto.CHANNEL'),
+    );
+    expect(kotlin, contains('no.slob.mukihylly/clean_photo'));
+  });
+}

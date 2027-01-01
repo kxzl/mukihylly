@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/photo_picker.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -430,6 +431,33 @@ void main() {
     expect(camera.opens, 2);
     expect(shutter, findsOneWidget);
   });
+
+  for (final failure in [null, CameraFailure.permissionDenied]) {
+    testWidgets('says that the photo is fetched, and that it did not come, '
+        'camera ${failure?.name ?? 'on'}', (tester) async {
+      addTearDown(() => fetchingPhoto.value = false);
+      final picked = Completer<File?>();
+      await openScreen(
+        tester,
+        FakeCameraGateway(
+          openFailure: failure == null ? null : CameraGatewayException(failure),
+        ),
+        pickPhoto: () => picked.future,
+      );
+      await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+      await tester.pump();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      fetchingPhoto.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsOneWidget);
+
+      fetchingPhoto.value = false;
+      picked.completeError(PlatformException(code: 'stalled'));
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      expect(find.text(Strings.photoStalled), findsOneWidget);
+    });
+  }
 
   testWidgets('saying no after the screen went off does not ask again', (
     tester,

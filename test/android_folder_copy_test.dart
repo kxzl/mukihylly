@@ -113,6 +113,27 @@ void main() {
     expect(body, contains('if (e.errno !in NO_SYNC) throw e'));
   });
 
+  test('a photo is fetched as a copy is, and never taken for one', () {
+    final kotlin = source('FolderCopy');
+    expect(
+      kotlin,
+      contains('"openPhoto" -> open("image/*", REQUEST_PHOTO, result)'),
+    );
+    // With nobody waiting for it, it is not kept for the next start, which
+    // would ask to bring it back.
+    expect(
+      kotlin,
+      contains('REQUEST_PHOTO -> result?.success(uri?.toString())'),
+    );
+    // Off the main thread, in pieces.
+    final body = function('fetch');
+    expect(
+      body.indexOf('thread {'),
+      lessThan(body.indexOf('openAssetFileDescriptor(')),
+    );
+    expect(body, contains('call.argument<String>("name") ?: "copy.mkh"'));
+  });
+
   test('no space left while a copy is fetched is told as "full"', () {
     expect(function('noSpace'), contains('OsConstants.ENOSPC'));
     expect(

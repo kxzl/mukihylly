@@ -1,0 +1,64 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/data/folder_copy.dart';
+import 'package:mukihylly/data/photo_picker.dart';
+import 'package:mukihylly/strings.dart';
+
+/// The photo picker on Android (the tests run as on Android): the app's own
+/// channel, which fetches off the main thread, not the plugin.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const channel = ChannelFolderCopy.defaultChannel;
+  final calls = <(String, Object?)>[];
+  tearDown(() {
+    calls.clear();
+    messenger.setMockMethodCallHandler(channel, null);
+  });
+
+  void answers(Map<String, Object?> by) =>
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add((call.method, call.arguments));
+        final answer = by[call.method];
+        if (answer is Exception) throw answer;
+        return answer;
+      });
+
+  test('a chosen photo is fetched into the cache, and that is told', () async {
+    final told = <bool>[];
+    void note() => told.add(fetchingPhoto.value);
+    fetchingPhoto.addListener(note);
+    addTearDown(() => fetchingPhoto.removeListener(note));
+    answers({'openPhoto': 'content://a/1', 'copyIn': '/cache/u/photo'});
+
+    expect((await pickGalleryPhoto())!.path, '/cache/u/photo');
+
+    expect([for (final c in calls) c.$1], ['openPhoto', 'copyIn']);
+    expect(calls.last.$2, {'uri': 'content://a/1', 'name': 'photo'});
+    expect(told, [true, false]);
+  });
+
+  test('a closed picker gives no photo', () async {
+    answers({'openPhoto': null});
+    expect(await pickGalleryPhoto(), isNull);
+    expect(calls, hasLength(1));
+  });
+
+  test('a photo that does not arrive is told apart', () async {
+    answers({
+      'openPhoto': 'content://a/1',
+      'copyIn': PlatformException(code: 'stalled'),
+    });
+    await expectLater(pickGalleryPhoto(), throwsA(isA<PlatformException>()));
+    expect(fetchingPhoto.value, isFalse);
+    expect(
+      photoPickProblem(PlatformException(code: 'stalled')),
+      Strings.photoStalled,
+    );
+    expect(
+      photoPickProblem(PlatformException(code: 'failed')),
+      Strings.scanGalleryFailed,
+    );
+  });
+}

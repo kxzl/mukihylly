@@ -15,6 +15,7 @@ import '../../data/cutout_note.dart';
 import '../../data/fake_mug_matcher.dart';
 import '../../data/frame_analyzer.dart';
 import '../../data/matcher_host.dart';
+import '../../data/photo_picker.dart';
 import '../../data/photo_pipeline.dart';
 import '../../data/scan_adder.dart';
 import '../../logic/camera_frame.dart';
@@ -205,7 +206,9 @@ class _ScanScreenState extends State<ScanScreen>
   bool _picking = false;
 
   @override
-  bool get galleryOpen => _picking;
+  bool get galleryOpen => _picking && !fetchingPhoto.value;
+
+  void _fetchChanged() => setState(() {});
 
   /// True while the app finishes the bakes of this session's photos.
   bool _finishing = false;
@@ -448,6 +451,7 @@ class _ScanScreenState extends State<ScanScreen>
   void initState() {
     super.initState();
     _visit = widget.services.pipeline.enter();
+    fetchingPhoto.addListener(_fetchChanged);
     initCamera();
     // The segmenter and the matcher warm up while the user frames the first
     // mug (the first match on the phone took 600 ms, later ones 270).
@@ -626,6 +630,7 @@ class _ScanScreenState extends State<ScanScreen>
     _moduleTimer?.cancel();
     _patience?.cancel();
     if (_held case final held?) _discard(held);
+    fetchingPhoto.removeListener(_fetchChanged);
     widget.services.pipeline.leave(_visit);
     unawaited(_analyzer.dispose());
     disposeCamera();
@@ -1009,7 +1014,7 @@ class _ScanScreenState extends State<ScanScreen>
       file = await widget.services.pickPhoto();
     } catch (e) {
       diagnostics?.event('gallery pick failed: $e');
-      if (mounted) _say(Strings.scanGalleryFailed);
+      if (mounted) _say(photoPickProblem(e));
     } finally {
       _update(() => _picking = false);
     }
@@ -1716,6 +1721,7 @@ class _ScanScreenState extends State<ScanScreen>
       return null;
     }
     if (_working) return (Strings.scanLooking, true);
+    if (_picking && fetchingPhoto.value) return (Strings.fetchingPhoto, true);
     final notice = _notice ?? _offReason;
     if (notice != null) return (notice, false);
     if (phase != CameraPhase.ready) return null;
@@ -1761,7 +1767,8 @@ class _ScanScreenState extends State<ScanScreen>
       ),
     };
     // With the camera off, that it is getting ready is beside the point.
-    final offNote = _gettingReady && _notice == null && !_working
+    final offNote =
+        _gettingReady && _notice == null && !_working && !fetchingPhoto.value
         ? null
         : status;
     // Below the top bar: the live controls, or why there is no camera.

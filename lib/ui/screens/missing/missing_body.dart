@@ -22,6 +22,7 @@ import '../../widgets/pet_critter.dart';
 import '../../widgets/mug_menu.dart';
 import '../../widgets/mug_picture.dart';
 import '../../widgets/toggle_mark.dart';
+import '../../widgets/unread_card.dart';
 import '../../widgets/whole_name.dart';
 import '../../ui_scale.dart';
 import '../shelf/home_gags.dart';
@@ -111,6 +112,8 @@ class _MissingBodyState extends State<MissingBody> {
     final roomy = UiScale.isRoomy(context);
     return SliverMainAxisGroup(
       slivers: [
+        if (CollectionScope.storeOf(context).marksUnknown)
+          const SliverToBoxAdapter(child: UnreadCard(stays: true)),
         SliverToBoxAdapter(
           // With large text the words of the buttons stop growing sooner, and
           // with larger still the count is left out: the first mug comes first.

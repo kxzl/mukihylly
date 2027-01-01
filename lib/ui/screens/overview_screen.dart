@@ -13,6 +13,7 @@ import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../routes.dart';
 import '../widgets/catalog_pending.dart';
+import '../widgets/unread_card.dart';
 import 'home_screen.dart';
 import 'overview/overview_stats.dart';
 import 'overview/overview_tiles.dart';
@@ -106,7 +107,10 @@ class _OverviewBodyState extends State<OverviewBody> {
     // No list of mugs yet: numbers would all be zero.
     final noList = CatalogRefreshScope.of(context).awaitingFirstCatalog;
     final slivers = [
-      if (noList)
+      // Every number here would say the user has nothing.
+      if (CollectionScope.storeOf(context).marksUnknown)
+        const SliverToBoxAdapter(child: UnreadCard(stays: true))
+      else if (noList)
         SliverToBoxAdapter(child: CatalogPending(state: _catalog!))
       else ...[
         SliverPadding(

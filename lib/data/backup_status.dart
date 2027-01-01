@@ -28,7 +28,11 @@ enum CopyProblem {
 class BackupStatus extends ChangeNotifier {
   /// [file] is the state file, or null for a status that is not saved (tests,
   /// preview).
-  BackupStatus({this.file, DateTime Function()? now})
+  BackupStatus({
+    this.file,
+    DateTime Function()? now,
+    this.saveDelay = const Duration(milliseconds: 500),
+  })
     : _now = now ?? DateTime.now;
 
   /// The file name, next to `user_data.json`.
@@ -37,6 +41,11 @@ class BackupStatus extends ChangeNotifier {
   /// The state file, or null when the status is not saved.
   final File? file;
   final DateTime Function() _now;
+
+  /// How long a counted change waits to be written, so typing is not a write
+  /// per key. The wait is not started anew by later changes.
+  final Duration saveDelay;
+  Timer? _timer;
 
   DateTime? _lastFileAt;
   DateTime? _lastCopyAt;
@@ -189,12 +198,20 @@ class BackupStatus extends ChangeNotifier {
     if (delta <= 0) return;
     _unsaved += delta;
     _uncopied += delta;
-    // Written at once: the app may die in front, before it is ever paused.
-    _change();
+    _dirty = true;
+    notifyListeners();
+    // Written soon: the app may die in front, before it is ever paused.
+    if (file != null) {
+      _timer ??= Timer(saveDelay, () {
+        _timer = null;
+        unawaited(save());
+      });
+    }
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _store?.removeListener(_onStore);
     super.dispose();
   }

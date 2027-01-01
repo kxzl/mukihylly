@@ -115,7 +115,10 @@ void main() {
   group('the file', () {
     test('a counted change is on disk without waiting for a pause', () async {
       final store = fakeCollection();
-      final first = BackupStatus(file: stateFile());
+      final first = BackupStatus(
+        file: stateFile(),
+        saveDelay: const Duration(milliseconds: 10),
+      );
       addTearDown(first.dispose);
       await first.load();
       first.watch(store);
@@ -142,6 +145,29 @@ void main() {
       expect(status.problem, isNull);
       expect(status.failingSince, isNull);
       expect(status.lastTryAt, isNull);
+    });
+
+    test('typing is written once in a while, not at each key', () async {
+      final store = fakeCollection();
+      store.mark('a', Mark.owned);
+      final status = BackupStatus(
+        file: stateFile(),
+        saveDelay: const Duration(milliseconds: 300),
+      );
+      addTearDown(status.dispose);
+      await status.load();
+      status.watch(store);
+
+      store.setNote('a', 'c');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(stateFile().existsSync(), isFalse);
+
+      // Keys that keep coming do not put the write off.
+      for (var i = 2; i <= 10; i++) {
+        store.setNote('a', 'c' * i);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(stateFile().existsSync(), isTrue);
     });
 
     test('what happened is read back after a restart', () async {

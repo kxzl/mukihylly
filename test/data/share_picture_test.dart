@@ -155,6 +155,43 @@ void main() {
     expect(file.parent.listSync(), hasLength(1));
   });
 
+  test('not wanted once drawn: written, not shared', () async {
+    var shared = false;
+    var asked = false;
+    await shareMyPicture(
+      _photo(),
+      cutout: false,
+      cache: cache,
+      wanted: () {
+        // Asked after the picture is there.
+        asked = File('${cache.path}/share_picture/my-mug.png').existsSync();
+        return false;
+      },
+      share: (_) async => shared = true,
+    );
+    expect(asked, isTrue);
+    expect(shared, isFalse);
+  });
+
+  test('share_plus\'s copy goes after a day, and only that file', () async {
+    final copy = File('${cache.path}/share_plus/my-mug.png')
+      ..createSync(recursive: true);
+    final export = File('${cache.path}/share_plus/export.mkh')..createSync();
+    final old = DateTime.now().subtract(const Duration(days: 2));
+    export.setLastModifiedSync(old);
+
+    copy.setLastModifiedSync(
+      DateTime.now().subtract(const Duration(hours: 23)),
+    );
+    await sweepSharePicture(cache: cache);
+    expect(copy.existsSync(), isTrue);
+
+    copy.setLastModifiedSync(old);
+    await sweepSharePicture(cache: cache);
+    expect(copy.existsSync(), isFalse);
+    expect(export.existsSync(), isTrue);
+  });
+
   test('a file that cannot be written throws and shares nothing', () async {
     // A file where the folder should be, as good as a full phone.
     File('${cache.path}/share_picture').writeAsStringSync('in the way');

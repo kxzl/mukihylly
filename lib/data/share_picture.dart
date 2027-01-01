@@ -8,7 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../theme/app_theme.dart';
 
-// "Share my picture": the user's own photo of a mug, drawn anew on a square of
+// "Share my photo": the user's own photo of a mug, drawn anew on a square of
 // paper and handed to the phone's share sheet. Only pixels go into the new
 // file, so it carries nothing else: no place, time, phone model, note or value,
 // and its name says nothing. The picture is the only thing sent, with no text.
@@ -72,16 +72,20 @@ Future<Uint8List> sharePicturePng(
 }
 
 /// Hands a picture made from [photo] to the system share sheet. [origin] is
-/// where the sheet points on an iPad. Throws when the picture cannot be made,
+/// where the sheet points on an iPad. [wanted] is asked once the picture is
+/// drawn and written: false and no sheet opens. Throws when the picture cannot be made,
 /// written (a full phone) or handed over; a closed sheet is no error.
 ///
-/// The file stays until the next share or start: the other app may read it
-/// after the sheet has closed. (On Android share_plus hands over a copy of its
-/// own, which it clears at the next share.)
+/// The file stays after the sheet has closed, for the other app to read, until
+/// the next share or start. On Android share_plus hands over a copy of its own,
+/// `<cache>/share_plus/my-mug.png`. That one stays, also after the photo is
+/// removed, until share_plus shares something again or [sweepSharePicture]
+/// finds it more than a day old.
 Future<void> shareMyPicture(
   Uint8List photo, {
   required bool cutout,
   ui.Rect? origin,
+  bool Function()? wanted,
   Directory? cache,
   Future<Object?> Function(ShareParams params)? share,
 }) async {
@@ -90,6 +94,7 @@ Future<void> shareMyPicture(
   final file = File('${cache.path}/$sharePictureFolder/$sharePictureName');
   await file.parent.create(recursive: true);
   await file.writeAsBytes(png, flush: true);
+  if (wanted != null && !wanted()) return;
   await (share ?? SharePlus.instance.share)(
     ShareParams(
       files: [XFile(file.path, mimeType: 'image/png')],
@@ -98,14 +103,29 @@ Future<void> shareMyPicture(
   );
 }
 
-/// Removes the picture an earlier run shared. Call it at the start. Never
-/// throws.
+/// How long share_plus's copy is left for a slow receiver.
+const Duration _receiverTime = Duration(days: 1);
+
+/// Removes the picture an earlier run shared: our own file, and share_plus's
+/// copy of it once that is more than a day old. Only that one file of
+/// share_plus, never its folder. Call it at the start. Never throws.
 Future<void> sweepSharePicture({Directory? cache}) async {
   try {
     cache ??= await getTemporaryDirectory();
+  } catch (_) {
+    return;
+  }
+  try {
     await Directory('${cache.path}/$sharePictureFolder')
         .delete(recursive: true);
   } catch (_) {
     // Nothing to sweep, or the next start tries again.
+  }
+  try {
+    final copy = File('${cache.path}/share_plus/$sharePictureName');
+    final age = DateTime.now().difference(await copy.lastModified());
+    if (age > _receiverTime) await copy.delete();
+  } catch (_) {
+    // No copy, or the next start tries again.
   }
 }

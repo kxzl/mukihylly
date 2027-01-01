@@ -162,6 +162,13 @@ class BackupStatus extends ChangeNotifier {
     _failingSince = time('failingSince');
     _copyWarnedAt = time('copyWarnedAt');
     _unreadNotice = _unreadNotice || json['unreadNotice'] == true;
+    // Without a folder no try is pending: an error an earlier version saved for
+    // a failed pick would stay for ever.
+    if (_folder == null) {
+      _problem = null;
+      _failingSince = null;
+      _lastTryAt = null;
+    }
   }
 
   /// Starts counting the changes in [store]. Call once, after the store has

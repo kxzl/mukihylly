@@ -130,6 +130,20 @@ void main() {
       expect(second.uncopied, 1);
     });
 
+    test('an old pick error with no folder goes at the next start', () async {
+      stateFile().writeAsStringSync(
+        '{"problem":"failed","lastTryAt":"2026-12-30T10:00:00.000",'
+        '"failingSince":"2026-12-30T10:00:00.000"}',
+      );
+      final status = BackupStatus(file: stateFile());
+      addTearDown(status.dispose);
+      await status.load();
+      expect(status.folder, isNull);
+      expect(status.problem, isNull);
+      expect(status.failingSince, isNull);
+      expect(status.lastTryAt, isNull);
+    });
+
     test('what happened is read back after a restart', () async {
       final store = fakeCollection();
       final first = BackupStatus(file: stateFile(), now: () => day(12, 19));

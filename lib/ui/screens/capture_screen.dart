@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
+import '../../data/photo_picker.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../pencil/pencil.dart';
@@ -31,10 +32,22 @@ class CaptureScreen extends StatefulWidget {
   const CaptureScreen({
     super.key,
     required this.gateway,
+    required this.openingText,
+    required this.hintText,
     this.diagnostics,
     this.pickPhoto,
     this.discardPhoto,
+    this.zoomChoice = false,
   }) : assert((pickPhoto == null) == (discardPhoto == null));
+
+  /// The words while the camera starts and under the outline. No default:
+  /// [Strings.captureOpening] says that the photo stays on the phone, which a
+  /// page that sends it must not say.
+  final String openingText;
+  final String hintText;
+
+  /// Shows a 1x and a 2x button when the camera can zoom.
+  final bool zoomChoice;
 
   /// The camera. The screen opens it and disposes it.
   final CameraGateway gateway;
@@ -63,11 +76,13 @@ class _CaptureScreenState extends State<CaptureScreen>
   @override
   void initState() {
     super.initState();
+    fetchingPhoto.addListener(_fetchChanged);
     initCamera();
   }
 
   @override
   void dispose() {
+    fetchingPhoto.removeListener(_fetchChanged);
     disposeCamera();
     super.dispose();
   }
@@ -75,12 +90,21 @@ class _CaptureScreenState extends State<CaptureScreen>
   /// The gallery is open.
   bool _picking = false;
 
-  /// The last try to open the gallery failed.
-  bool _galleryFailed = false;
+  @override
+  bool get galleryOpen => _picking && !fetchingPhoto.value;
+
+  void _fetchChanged() => setState(() {});
+
+  /// Why the last try to get a photo from the gallery failed, or null.
+  String? _galleryProblem;
+
+  /// What there is to say about the gallery, or null.
+  String? get _galleryNote =>
+      _picking && fetchingPhoto.value ? Strings.fetchingPhoto : _galleryProblem;
 
   Future<void> _shoot() async {
     if (_picking) return;
-    if (_galleryFailed) setState(() => _galleryFailed = false);
+    if (_galleryProblem != null) setState(() => _galleryProblem = null);
     final path = await takePhoto();
     if (path == null) return;
     // Closed while the shot was taken: the page may still be sliding away. A
@@ -96,14 +120,14 @@ class _CaptureScreenState extends State<CaptureScreen>
     if (_picking || phase == CameraPhase.taking) return;
     setState(() {
       _picking = true;
-      _galleryFailed = false;
+      _galleryProblem = null;
     });
     File? file;
     try {
       file = await widget.pickPhoto!();
     } catch (e) {
       diagnostics?.event('gallery pick failed: $e');
-      if (mounted) setState(() => _galleryFailed = true);
+      if (mounted) setState(() => _galleryProblem = photoPickProblem(e));
     }
     if (mounted) setState(() => _picking = false);
     if (file == null) return;
@@ -116,6 +140,32 @@ class _CaptureScreenState extends State<CaptureScreen>
   }
 
   void _close() => Navigator.of(context).pop();
+
+  Future<void> _zoom(double level) async {
+    await gateway.setZoom(level);
+    if (mounted) setState(() {});
+  }
+
+  /// 1x and 2x (less on a camera that cannot do 2x), or null.
+  Widget? _zoomButtons() {
+    if (!widget.zoomChoice || gateway.maxZoom <= 1) return null;
+    final busy = _picking || phase == CameraPhase.taking;
+    final close = math.min(2.0, gateway.maxZoom);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.s,
+      children: [
+        for (final (index, level) in [1.0, close].indexed)
+          _ZoomChip(
+            key: ValueKey('capture-zoom-$index'),
+            index: index,
+            level: level,
+            selected: (gateway.zoom >= (1 + close) / 2) == (index == 1),
+            onTap: busy ? null : () => _zoom(level),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,23 +180,27 @@ class _CaptureScreenState extends State<CaptureScreen>
             label: Strings.scanChoosePhoto,
             maxLines: 3,
           );
+    final note = _galleryNote;
     final body = switch (phase) {
       CameraPhase.failed => CameraProblem(
         failure: failure,
         onClose: _close,
-        note: _galleryFailed
-            ? _Hint(Strings.scanGalleryFailed, live: true)
-            : null,
+        note: note == null ? null : _Hint(note, live: true),
         extra: [?gallery],
       ),
-      CameraPhase.opening => CameraOpening(onClose: _close),
+      CameraPhase.opening => CameraOpening(
+        onClose: _close,
+        words: widget.openingText,
+      ),
       _ => _Viewfinder(
         gateway: widget.gateway,
         busy: phase == CameraPhase.taking || _picking,
-        galleryFailed: _galleryFailed,
+        note: note,
         gallery: gallery,
         onShoot: _shoot,
         onClose: _close,
+        zoom: _zoomButtons(),
+        hint: widget.hintText,
       ),
     };
     return CameraBars(
@@ -175,24 +229,67 @@ class _CaptureScreenState extends State<CaptureScreen>
   }
 }
 
+/// A zoom button. It shows "2x"; a screen reader also says the word zoom.
+class _ZoomChip extends StatelessWidget {
+  const _ZoomChip({
+    super.key,
+    required this.index,
+    required this.level,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int index;
+  final double level;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = Strings.zoomTimes(level);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      label: Strings.zoomSpoken(times),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PencilChip(
+        index: index,
+        label: times,
+        selected: selected,
+        onSelected: onTap == null ? null : (_) => onTap!(),
+      ),
+    );
+  }
+}
+
 /// The preview with the outline, the hint, the close and shutter buttons.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
+    required this.hint,
+    this.zoom,
     required this.gateway,
     required this.busy,
     required this.onShoot,
     required this.onClose,
-    required this.galleryFailed,
+    required this.note,
     this.gallery,
   });
+
+  /// The words under the outline.
+  final String hint;
+
+  /// The zoom buttons above the shutter, or null.
+  final Widget? zoom;
 
   final CameraGateway gateway;
   final bool busy;
   final VoidCallback onShoot;
   final VoidCallback onClose;
 
-  /// Says so in place of the hint.
-  final bool galleryFailed;
+  /// Shown in place of the hint, or null.
+  final String? note;
 
   /// The button under the shutter, or null.
   final Widget? gallery;
@@ -240,12 +337,7 @@ class _Viewfinder extends StatelessWidget {
                             spacing: AppSpacing.m,
                             children: [
                               MugOutline(width: width),
-                              _Hint(
-                                galleryFailed
-                                    ? Strings.scanGalleryFailed
-                                    : Strings.captureHint,
-                                live: galleryFailed,
-                              ),
+                              _Hint(note ?? hint, live: note != null),
                             ],
                           ),
                         ),
@@ -264,6 +356,7 @@ class _Viewfinder extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpacing.m,
                 children: [
+                  ?zoom,
                   CaptureShutter(enabled: !busy, onPressed: onShoot),
                   if (gallery case final Widget button)
                     Padding(

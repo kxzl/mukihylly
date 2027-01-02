@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
+import 'package:mukihylly/data/photo_picker.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
@@ -18,10 +19,11 @@ import '../../helpers/fake_camera_gateway.dart';
 
 /// Opens the capture screen from a button, and shows what it returned.
 class _Host extends StatefulWidget {
-  const _Host({required this.gateway, this.diagnostics});
+  const _Host({required this.gateway, this.diagnostics, this.pickPhoto});
 
   final CameraGateway gateway;
   final CaptureDiagnostics? diagnostics;
+  final Future<File?> Function()? pickPhoto;
 
   @override
   State<_Host> createState() => _HostState();
@@ -41,8 +43,14 @@ class _HostState extends State<_Host> {
               final value = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
                   builder: (_) => CaptureScreen(
+                    openingText: Strings.captureOpening,
+                    hintText: Strings.captureHint,
                     gateway: widget.gateway,
                     diagnostics: widget.diagnostics,
+                    pickPhoto: widget.pickPhoto,
+                    discardPhoto: widget.pickPhoto == null
+                        ? null
+                        : (_) async {},
                   ),
                 ),
               );
@@ -60,15 +68,31 @@ Future<void> openScreen(
   WidgetTester tester,
   CameraGateway gateway, {
   CaptureDiagnostics? diagnostics,
+  Future<File?> Function()? pickPhoto,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.light,
-      home: _Host(gateway: gateway, diagnostics: diagnostics),
+      home: _Host(
+        gateway: gateway,
+        diagnostics: diagnostics,
+        pickPhoto: pickPhoto,
+      ),
     ),
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
+}
+
+/// A camera whose first opening ends when the test says so.
+class _SlowOpen extends FakeCameraGateway {
+  final gate = Completer<void>();
+
+  @override
+  Future<void> open() async {
+    await super.open();
+    if (opens == 1) await gate.future;
+  }
 }
 
 /// A camera whose shot ends when the test says so.
@@ -249,7 +273,11 @@ void main() {
     unawaited(
       nav.currentState!.push(
         MaterialPageRoute<String>(
-          builder: (_) => CaptureScreen(gateway: camera),
+          builder: (_) => CaptureScreen(
+            gateway: camera,
+            openingText: Strings.captureOpening,
+            hintText: Strings.captureHint,
+          ),
         ),
       ),
     );
@@ -382,6 +410,95 @@ void main() {
     expect(problem, findsOneWidget);
   });
 
+  testWidgets('the gallery after a refusal does not ask for the camera again', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(
+      openFailure: const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    final picked = Completer<File?>();
+    await openScreen(tester, camera, pickPhoto: () => picked.future);
+    await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+    await tester.pump();
+    // The gallery covers the app, and is closed again.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    picked.complete(null);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+
+    // A visit to the phone's settings still counts.
+    camera.openFailure = null;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
+  });
+
+  for (final failure in [null, CameraFailure.permissionDenied]) {
+    testWidgets('says that the photo is fetched, and that it did not come, '
+        'camera ${failure?.name ?? 'on'}', (tester) async {
+      addTearDown(() => fetchingPhoto.value = false);
+      final picked = Completer<File?>();
+      await openScreen(
+        tester,
+        FakeCameraGateway(
+          openFailure: failure == null ? null : CameraGatewayException(failure),
+        ),
+        pickPhoto: () => picked.future,
+      );
+      await tester.tap(find.byKey(const ValueKey('capture-gallery')));
+      await tester.pump();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      fetchingPhoto.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsOneWidget);
+
+      fetchingPhoto.value = false;
+      picked.completeError(const PhotoFetchFailed());
+      await tester.pumpAndSettle();
+      expect(find.text(Strings.fetchingPhoto), findsNothing);
+      expect(find.text(Strings.photoStalled), findsOneWidget);
+    });
+  }
+
+  testWidgets('saying no after the screen went off does not ask again', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    // The screen goes off over the permission dialog; the answer comes before
+    // the app is back in front.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.permissionDenied),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 1);
+    expect(problem, findsOneWidget);
+  });
+
+  testWidgets('saying yes after the screen went off opens the camera', (
+    tester,
+  ) async {
+    final camera = _SlowOpen();
+    await openScreen(tester, camera);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    camera.gate.completeError(
+      const CameraGatewayException(CameraFailure.error, 'open overtaken'),
+    );
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(camera.opens, 2);
+    expect(shutter, findsOneWidget);
+  });
+
   testWidgets('locks to portrait while open and lets go on close', (
     tester,
   ) async {
@@ -462,7 +579,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: CaptureScreen(gateway: camera),
+        home: CaptureScreen(
+          gateway: camera,
+          openingText: Strings.captureOpening,
+          hintText: Strings.captureHint,
+        ),
       ),
     );
     await tester.pump();
@@ -473,6 +594,128 @@ void main() {
     camera.finish();
     await tester.pumpAndSettle();
     expect(shutter, findsOneWidget);
+  });
+
+  _ownWordsTests();
+}
+
+/// The screen of a page that sends the photo, with its own words.
+Widget _sendPage(CameraGateway camera) => MaterialApp(
+  theme: AppTheme.light,
+  home: CaptureScreen(
+    gateway: camera,
+    openingText: 'Starting the camera.',
+    hintText: 'Fill the outline.',
+    zoomChoice: true,
+  ),
+);
+
+final Finder _once = find.byKey(const ValueKey('capture-zoom-0'));
+final Finder _twice = find.byKey(const ValueKey('capture-zoom-1'));
+
+void _ownWordsTests() {
+  testWidgets('a page with its own words never says that the photo stays on '
+      'the phone', (tester) async {
+    const promise = 'stays on your phone';
+    expect(Strings.captureOpening, contains(promise));
+    final stays = find.textContaining(promise);
+    final camera = _SlowGateway();
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pump();
+    expect(find.text('Starting the camera.'), findsOneWidget);
+    expect(stays, findsNothing);
+
+    camera.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('Fill the outline.'), findsOneWidget);
+    expect(find.text(Strings.captureHint), findsNothing);
+    expect(stays, findsNothing);
+  });
+
+  testWidgets('1x and 2x zoom the camera, and the one in use is chosen', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(maxZoom: 8)..zoom = 2;
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pumpAndSettle();
+    bool chosen(Finder f) => tester
+        .widget<PencilChip>(
+          find.descendant(of: f, matching: find.byType(PencilChip)),
+        )
+        .selected;
+    expect(find.text('1x'), findsOneWidget);
+    expect(find.text('2x'), findsOneWidget);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+
+    await tester.tap(_once);
+    await tester.pumpAndSettle();
+    expect((chosen(_once), chosen(_twice)), (true, false));
+    await tester.tap(_twice);
+    await tester.pumpAndSettle();
+    expect(camera.zooms, [1, 2]);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+  });
+
+  testWidgets('a screen reader hears the word zoom, and which is in use', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)..zoom = 2));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(_twice),
+      matchesSemantics(
+        label: 'Zoom 2x',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a camera that stops short of 2x offers what it has', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 1.5)));
+    await tester.pumpAndSettle();
+    expect(find.text('1.5x'), findsOneWidget);
+  });
+
+  testWidgets('no zoom buttons on a camera that cannot zoom', (tester) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway()));
+    await tester.pumpAndSettle();
+    expect(find.byType(PencilChip), findsNothing);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('My photo has no zoom buttons', (tester) async {
+    await openScreen(tester, FakeCameraGateway(maxZoom: 8));
+    expect(find.byType(PencilChip), findsNothing);
+  });
+
+  testWidgets('large text: the zoom buttons lie clear of the rest', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final zoom = tester.getRect(_twice);
+    expect(zoom.overlaps(tester.getRect(shutter)), isFalse);
+    expect(
+      zoom.overlaps(tester.getRect(find.text('Fill the outline.'))),
+      isFalse,
+    );
+    expect(tester.getRect(shutter).bottom, lessThanOrEqualTo(640));
   });
 }
 

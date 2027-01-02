@@ -206,6 +206,60 @@ void main() {
     });
   });
 
+  group('credit', () {
+    Future<PackReader> read(Map<String, Object?> entry) async {
+      final file = File('${dir.path}/by_hand.pack');
+      await file.writeAsBytes(
+        rawPack(
+          header: {
+            'entries': [entry],
+          },
+          data: [7, 8],
+        ),
+      );
+      return PackReader.open(file);
+    }
+
+    test('is kept with its entry, also empty; none reads as null', () async {
+      final writer = PackWriter()
+        ..addBytes('a.webp', [1], cutout: true, credit: 'Åse "T" Person')
+        ..addBytes('b.webp', [2], credit: '')
+        ..addBytes('c.webp', [3]);
+      final file = File('${dir.path}/credit.pack');
+      await writer.writeTo(file);
+      final pack = await PackReader.open(file);
+
+      expect(pack.creditOf('a.webp'), 'Åse "T" Person');
+      expect(pack.creditOf('b.webp'), '');
+      expect(pack.creditOf('c.webp'), isNull);
+      expect(pack.creditOf('gone.webp'), isNull);
+    });
+
+    // An app older than a key reads a newer pack only because unknown keys are
+    // passed over; `credit` came to released apps that way.
+    test('a key the reader does not know is passed over', () async {
+      final pack = await read({
+        'name': 'a.webp',
+        'offset': 0,
+        'length': 2,
+        'later': 'x',
+      });
+
+      expect(await pack.readBytes('a.webp'), [7, 8]);
+    });
+
+    test('that is not text is no credit', () async {
+      final pack = await read({
+        'name': 'a.webp',
+        'offset': 0,
+        'length': 2,
+        'credit': 7,
+      });
+
+      expect(pack.creditOf('a.webp'), isNull);
+    });
+  });
+
   group('writer refuses', () {
     for (final name in [
       '',

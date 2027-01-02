@@ -138,6 +138,8 @@ const Map<String, String> stringsNb = {
   'menuRemoveOwned': 'Fjern fra hylla mi',
   'wishAdd': 'Legg til på ønskelisten min',
   'wishRemove': 'Fjern fra ønskelisten min',
+  'photoCreditName': 'Foto: {name}. Bakgrunnen er fjernet.',
+  'photoCreditNobody': 'Foto: en samler. Bakgrunnen er fjernet.',
   'detailGuide': 'Omtrentlig verdi',
   'guideNote': 'Et grovt anslag, ikke en takst.',
   'detailNote': 'Mitt notat',
@@ -264,6 +266,8 @@ const Map<String, String> stringsNb = {
   'scanLiveFailed':
       'Kameravisningen kunne ikke starte. Trykk på «Ta bilde» eller «Galleri».',
   'scanGalleryFailed': 'Galleriet kunne ikke åpnes.',
+  'fetchingPhoto': 'Henter bildet...',
+  'photoStalled': 'Bildet kom ikke fram. Sjekk internett og prøv igjen.',
   'scanCutoutFailed':
       'Kruset kunne ikke klippes ut fra dette bildet. Prøv igjen.',
   'scanHaveTitle': 'Du har allerede {name}',
@@ -386,6 +390,8 @@ const Map<String, String> stringsNb = {
       'Nye bakgrunner er klare: {title}. Du finner dem i Innstillinger.',
   'captureOpening': 'Starter kameraet. Bildet blir på telefonen din.',
   'captureHint': 'Vend motivet mot kameraet, med hanken til høyre.',
+  'zoomTimes': '{times}x',
+  'zoomSpoken': 'Zoom {times}',
   'captureShutter': 'Ta bilde',
   'captureClose': 'Lukk',
   'capturePermissionDenied': 'Kameraet er slått av for denne appen. Slå det på i telefonens innstillinger for å ta bilde.',

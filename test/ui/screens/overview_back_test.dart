@@ -73,6 +73,28 @@ void main() {
     expect(selectedTab(tester), 2);
   });
 
+  testWidgets('the Missing line after the wishlist line, with a tab tap '
+      'between, opens the whole list', (tester) async {
+    await open(tester);
+    await tap(tester, find.text(Strings.overviewWishlist));
+    await tap(tester, tabLabel(Strings.navOverview));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(OverviewTiles),
+        matching: find.text(Strings.overviewNotOwned),
+      ),
+    );
+    expect(selectedTab(tester), 1);
+    expect(
+      tester
+          .widget<MissingFilterChips>(find.byType(MissingFilterChips))
+          .filters
+          .wishlistOnly,
+      isFalse,
+    );
+  });
+
   testWidgets('two fingers on two series rows: Back still works', (
     tester,
   ) async {

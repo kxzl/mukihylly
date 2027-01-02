@@ -21,7 +21,13 @@ enum RefreshPhase { idle, running, upToDate, updated, failed }
 /// The result of the last refresh, for the Settings row.
 @immutable
 class RefreshState {
-  const RefreshState(this.phase, {this.updated, this.error, this.failure});
+  const RefreshState(
+    this.phase, {
+    this.updated,
+    this._error,
+    this.errorText,
+    this.failure,
+  });
 
   static const RefreshState idle = RefreshState(RefreshPhase.idle);
 
@@ -30,8 +36,13 @@ class RefreshState {
   /// The publish date of the new catalog, after [RefreshPhase.updated].
   final String? updated;
 
-  /// A message for the user, after [RefreshPhase.failed].
-  final String? error;
+  /// A message for the user after [RefreshPhase.failed].
+  String? get error => errorText?.call() ?? _error;
+  final String? _error;
+
+  /// [error] as a text that is looked up when it is read, so it follows a
+  /// change of language.
+  final String Function()? errorText;
 
   /// What broke the check, after [RefreshPhase.failed] from a fetch.
   final DownloadFailure? failure;
@@ -198,7 +209,7 @@ class CatalogRefresh extends ChangeNotifier {
   Future<RefreshState> _check(bool force) async {
     if (!_restored) await restore();
     if (manifestUrl.isEmpty) {
-      if (force) _fail(Strings.catalogNoSource);
+      if (force) _fail(() => Strings.catalogNoSource);
       return _state;
     }
     // The local catalog must be in, so its version can be compared.
@@ -216,22 +227,26 @@ class CatalogRefresh extends ChangeNotifier {
       client = newClient();
       await _run(client, stamp);
     } on UnsupportedManifestSchema {
-      _fail(Strings.catalogNeedsNewApp);
+      _fail(() => Strings.catalogNeedsNewApp);
     } on UnsupportedCatalogSchema {
       // Checked, and the same answer comes until the app is updated: not the
       // whole catalog again at every start. The old ETag stays.
       await _stamp(etag: stamp.etag);
-      _fail(Strings.catalogNeedsNewApp);
+      _fail(() => Strings.catalogNeedsNewApp);
     } catch (e) {
-      _fail(Strings.catalogLoadFailed, downloadFailureOf(e));
+      _fail(() => Strings.catalogLoadFailed, downloadFailureOf(e));
     } finally {
       client?.close();
     }
     return _state;
   }
 
-  void _fail(String message, [DownloadFailure? failure]) => _set(
-    state: RefreshState(RefreshPhase.failed, error: message, failure: failure),
+  void _fail(String Function() message, [DownloadFailure? failure]) => _set(
+    state: RefreshState(
+      RefreshPhase.failed,
+      errorText: message,
+      failure: failure,
+    ),
   );
 
   Future<void> _run(http.Client client, RefreshStamp stamp) async {

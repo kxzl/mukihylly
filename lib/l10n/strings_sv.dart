@@ -138,6 +138,8 @@ const Map<String, String> stringsSv = {
   'menuRemoveOwned': 'Ta bort från min hylla',
   'wishAdd': 'Lägg till på min önskelista',
   'wishRemove': 'Ta bort från min önskelista',
+  'photoCreditName': 'Foto: {name}. Bakgrunden är borttagen.',
+  'photoCreditNobody': 'Foto: en samlare. Bakgrunden är borttagen.',
   'detailGuide': 'Ungefärligt värde',
   'guideNote': 'En grov uppskattning, ingen värdering.',
   'detailNote': 'Min anteckning',
@@ -264,6 +266,8 @@ const Map<String, String> stringsSv = {
   'scanLiveFailed':
       'Kameravyn kunde inte starta. Tryck på ”Ta foto” eller ”Galleri”.',
   'scanGalleryFailed': 'Galleriet kunde inte öppnas.',
+  'fetchingPhoto': 'Hämtar bilden...',
+  'photoStalled': 'Bilden kom inte fram. Kontrollera internet och försök igen.',
   'scanCutoutFailed':
       'Muggen kunde inte klippas ut ur den här bilden. Försök igen.',
   'scanHaveTitle': 'Du har redan {name}',
@@ -386,6 +390,8 @@ const Map<String, String> stringsSv = {
       'Nya bakgrunder är klara: {title}. Du hittar dem under Inställningar.',
   'captureOpening': 'Startar kameran. Fotot stannar på din telefon.',
   'captureHint': 'Vänd motivet mot kameran, med handtaget åt höger.',
+  'zoomTimes': '{times}x',
+  'zoomSpoken': 'Zoom {times}',
   'captureShutter': 'Ta foto',
   'captureClose': 'Stäng',
   'capturePermissionDenied': 'Kameran är avstängd för den här appen. Slå på den i telefonens inställningar för att ta ett foto.',

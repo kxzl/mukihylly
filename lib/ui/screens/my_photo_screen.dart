@@ -207,6 +207,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
         settings: const RouteSettings(name: '/photo/camera'),
         builder: (_) => CaptureScreen(
           gateway: camera,
+          openingText: Strings.captureOpening,
+          hintText: Strings.captureHint,
           diagnostics: services.diagnostics,
           pickPhoto: services.pickPhoto,
           discardPhoto: services.discardPhoto,
@@ -361,7 +363,11 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
     }
     services.diagnostics?.event('saved ${widget.mugId}');
     _forgetShot();
-    if (mounted) Navigator.of(context).pop();
+    // Back was pressed meanwhile: the page may still be sliding away, and a
+    // second pop would close the page below.
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.of(context).pop();
+    }
   }
 
   /// Back on the finished picture: it is not saved yet, so ask. Closing the

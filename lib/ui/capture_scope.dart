@@ -19,6 +19,7 @@ class CaptureServices {
     required this.photos,
     required this.pipeline,
     required this.camera,
+    this.catalogCamera,
     this.diagnostics,
     this.pickPhoto = pickGalleryPhoto,
     this.discardPhoto = deletePickedCopy,
@@ -31,6 +32,13 @@ class CaptureServices {
 
   /// Makes a new camera session. The capture screen opens and disposes it.
   final CameraGateway Function() camera;
+
+  /// The sharper, zoomed camera of a photo for the catalog, or null to use
+  /// [camera]. Call [newCatalogCamera].
+  final CameraGateway Function()? catalogCamera;
+
+  /// A new camera session for a photo that is sent to the catalog.
+  CameraGateway newCatalogCamera() => (catalogCamera ?? camera)();
 
   /// The diagnostics readout of a phone test build, or null.
   final CaptureDiagnostics? diagnostics;

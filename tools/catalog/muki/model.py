@@ -98,7 +98,7 @@ class Mug:
     series: str
     edition: str
     photo_sides: tuple[str, ...]
-    photo_credit: str
+    photo_source: str  # own or borrowed
     edited: str
     aliases: tuple[str, ...] = ()
     retired: int | None = None
@@ -111,6 +111,7 @@ class Mug:
     replaced_by: str | None = None
     names: dict[str, str] = field(default_factory=dict)  # language code -> name (name_nb, name_fi, name_sv)
     name_joints: tuple[str, ...] = ()
+    photo_credit: str | None = None  # the name shown with a contributed photo; "" = no name given
 
     @classmethod
     def from_dict(cls, d: dict) -> Mug:
@@ -123,7 +124,8 @@ class Mug:
             series=d["series"],
             edition=d["edition"],
             photo_sides=tuple(photo["sides"]),
-            photo_credit=photo["credit"],
+            photo_source=photo["credit"],
+            photo_credit=d.get("photo_credit"),
             edited=d["edited"],
             aliases=tuple(d.get("aliases") or ()),
             retired=d.get("retired"),
@@ -156,6 +158,8 @@ class Mug:
                 out[f"series_{c}"] = series_names[c]
         if self.name_joints:
             out["name_joints"] = list(self.name_joints)
+        if self.photo_credit is not None:
+            out["photo_credit"] = self.photo_credit
         if self.aliases:
             out["aliases"] = list(self.aliases)
         if self.retired is not None:

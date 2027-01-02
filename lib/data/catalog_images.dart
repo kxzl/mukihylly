@@ -107,6 +107,25 @@ class CatalogImages extends ChangeNotifier {
     return reader.footOf(name);
   }
 
+  /// The name to show with [mug]'s catalog picture, `""` for "a collector",
+  /// or null for no line. Only the pack entry that is drawn says that the
+  /// picture is a collector's photo: the catalog updates by itself and the pack
+  /// does not, so its name may belong to a newer picture. Where the two differ
+  /// (a name changed or taken back), no name is shown until the new pack is
+  /// here.
+  String? creditOf(Mug mug) {
+    final name = mug.image;
+    final reader = _reader;
+    if (name == null || reader == null || !_active) return null;
+    return shownCredit(reader.creditOf(name), mug.photoCredit);
+  }
+
+  /// [creditOf] from what the pack entry and the catalog say.
+  static String? shownCredit(String? inPack, String? inCatalog) {
+    if (inPack == null) return null;
+    return inPack == inCatalog ? inPack : '';
+  }
+
   /// Follows the pack and the kill switch: opens the reader for the stored
   /// version, or drops it when the pack is gone or the switch is on.
   void _sync() {

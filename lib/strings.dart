@@ -1504,6 +1504,16 @@ abstract final class Strings {
 
   // Mug detail: marks, value and copies.
 
+  /// Who took the catalog picture. The pictures are cut out, and CC BY asks
+  /// that a change is named.
+  static String photoCreditName(String name) => _f(
+    'photoCreditName',
+    'Photo: {name}. Background removed.',
+    {'name': name},
+  );
+  static String get photoCreditNobody =>
+      _t('photoCreditNobody', 'Photo: a collector. Background removed.');
+
   /// Fact label of the rough value from the catalog.
   static String get detailGuide => _t('detailGuide', 'Rough value');
 
@@ -1769,6 +1779,18 @@ abstract final class Strings {
   static String get captureHint =>
       _t('captureHint', 'Point the print at the camera, handle to the right.');
 
+  /// A zoom button on the capture screen: "1x", "2x".
+  static String zoomTimes(double times) {
+    final n = times.toStringAsFixed(1).replaceFirst('.0', '');
+    return _f('zoomTimes', '{times}x', {
+      'times': L10n.language == 'en' ? n : n.replaceFirst('.', ','),
+    });
+  }
+
+  /// What a screen reader says for a zoom button, with [zoomTimes].
+  static String zoomSpoken(String times) =>
+      _f('zoomSpoken', 'Zoom {times}', {'times': times});
+
   /// Label of the round shutter button.
   static String get captureShutter => _t('captureShutter', 'Take photo');
 
@@ -2007,6 +2029,14 @@ abstract final class Strings {
   /// The gallery could not be opened from the scan screen.
   static String get scanGalleryFailed =>
       _t('scanGalleryFailed', 'The gallery could not be opened.');
+
+  /// While a chosen photo comes from a cloud folder, and when it did not.
+  static String get fetchingPhoto =>
+      _t('fetchingPhoto', 'Fetching the photo...');
+  static String get photoStalled => _t(
+    'photoStalled',
+    'The photo did not arrive. Check the internet and try again.',
+  );
 
   static String get scanCutoutFailed => _t(
     'scanCutoutFailed',

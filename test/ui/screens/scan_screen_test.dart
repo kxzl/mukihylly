@@ -19,6 +19,8 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/home_screen.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
 
 import '../../helpers/answers.dart';
@@ -474,6 +476,23 @@ void main() {
   });
 
   group('an unsure match', () {
+    testWidgets('the list is announced to a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([
+          unsure(['beta', 'alpha']),
+        ]),
+      );
+      await shoot(tester);
+
+      expect(
+        tester.getSemantics(find.text(Strings.scanWhich)),
+        isSemantics(isHeader: true, isLiveRegion: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('lists the top mugs; a tap adds that one', (tester) async {
       final w = await pumpScan(
         tester,
@@ -849,6 +868,37 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('scan-summary-close')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('scan-summary-count')), findsNothing);
+    });
+
+    testWidgets('Back to My mugs goes there also when the camera was opened '
+        'from Find a mug', (tester) async {
+      await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        openIt: false,
+      );
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .pushNamed(AppRoutes.find);
+      await tester.pumpAndSettle();
+      final camera = find.byKey(const ValueKey('find-camera'));
+      // Nothing matches: the ways on stand right under the field.
+      await tester.enterText(find.byType(TextField), 'zzzz');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(camera);
+      await tester.pumpAndSettle();
+      await tester.tap(camera);
+      await tester.pumpAndSettle();
+      await shoot(tester);
+      await waitCount(tester, 1);
+      await tester.tap(done);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('scan-summary-close')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FindScreen, skipOffstage: false), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('with nothing added just closes', (tester) async {

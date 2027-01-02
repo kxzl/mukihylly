@@ -5,9 +5,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:mukihylly/data/catalog_cache.dart';
 import 'package:mukihylly/data/catalog_refresh.dart';
 import 'package:mukihylly/data/catalog_repository.dart';
+import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/catalog_refresh_scope.dart';
@@ -145,6 +147,28 @@ void main() {
     answer.complete(http.StreamedResponse(const Stream.empty(), 500));
     await tester.runAsync(refresh.checkNow);
     await tester.pump();
+    expect(find.text(Strings.catalogLoadFailed), findsOneWidget);
+  });
+
+  testWidgets('an error is in the language of the app, also after a change', (
+    tester,
+  ) async {
+    addTearDown(() => L10n.setLanguage('en'));
+    final refresh = await pumpRow(
+      tester,
+      client: () => MockClient((_) async => http.Response('', 500)),
+    );
+    await tapRow(tester, refresh);
+    final english = Strings.catalogLoadFailed;
+    expect(find.text(english), findsOneWidget);
+
+    L10n.setLanguage('nb');
+    // The app rebuilds every widget after a language change.
+    tester.element(find.byType(CatalogRow)).markNeedsBuild();
+    await tester.pump();
+
+    expect(Strings.catalogLoadFailed, isNot(english));
+    expect(find.text(english), findsNothing);
     expect(find.text(Strings.catalogLoadFailed), findsOneWidget);
   });
 

@@ -14,6 +14,7 @@ import 'data/camera_gateway.dart';
 import 'data/capture_diagnostics.dart';
 import 'data/catalog_refresh.dart';
 import 'data/catalog_repository.dart';
+import 'data/clean_photo.dart';
 import 'data/image_pack_repository.dart';
 import 'data/scene_pack_repository.dart';
 import 'data/recognition_repository.dart';
@@ -33,6 +34,7 @@ import 'data/tflite_mug_matcher.dart';
 import 'logic/mug_matcher.dart';
 import 'logic/subject_segmenter.dart';
 import 'ui/capture_scope.dart';
+import 'ui/motion/full_motion.dart';
 import 'data/picked_files.dart';
 import 'data/review_gateway.dart';
 import 'data/treat_store.dart';
@@ -41,7 +43,7 @@ import 'ui/pencil/pencil_grain.dart';
 import 'ui/scene/scene_precache.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  AppBinding();
   // The font licences for the licence page. Reads nothing until it opens.
   registerFontLicenses();
   // The pencil kit's paper grain tile, made in an isolate. Until it is ready
@@ -74,6 +76,8 @@ Future<void> main() async {
   final documents = await getApplicationDocumentsDirectory();
   // Copies of picked files that an earlier run or version left in the cache.
   unawaited(sweepPickedCopies());
+  // Copies made for sending that a killed app left.
+  unawaited(sweepCleanPhotos());
   // An import cut off half way (the app was killed) is finished or undone
   // before the collection is read. Usually only checks that a file is absent.
   await BackupService.recoverImport(documents);
@@ -229,6 +233,9 @@ CaptureServices _captureServices(
             ),
           )
         : PluginCameraGateway(diagnostics: diagnostics),
+    catalogCamera: _fakeFrames
+        ? null
+        : () => PluginCameraGateway.catalogPhoto(diagnostics: diagnostics),
     diagnostics: diagnostics,
   );
 }

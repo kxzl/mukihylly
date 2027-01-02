@@ -261,6 +261,34 @@ void main() {
     });
   });
 
+  test('"as it is" puts a see-through picture on white', () {
+    final picture = RgbaImage.blank(100, 100);
+    for (var y = 30; y < 70; y++) {
+      for (var x = 30; x < 70; x++) {
+        picture.pixels.setRange(
+          (y * 100 + x) * 4,
+          (y * 100 + x) * 4 + 4,
+          // The left half is half see-through.
+          x < 50 ? const [200, 0, 0, 128] : const [200, 0, 0, 255],
+        );
+      }
+    }
+    final out = squareToCanvas(picture);
+    List<int> at(double x, double y) {
+      final i = ((y * size).floor() * size + (x * size).floor()) * 4;
+      return out.pixels.sublist(i, i + 4);
+    }
+
+    expect(at(0.02, 0.02), [255, 255, 255, 255]);
+    expect(at(0.6, 0.5), [200, 0, 0, 255]);
+    expect(at(0.4, 0.5), [
+      closeTo(227, 1),
+      closeTo(127, 1),
+      closeTo(127, 1),
+      255,
+    ]);
+  });
+
   group('PNG', () {
     testWidgets('the encoder output decodes to the same pixels', (
       tester,

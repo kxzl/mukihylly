@@ -9,6 +9,10 @@ import 'app_motion.dart';
 
 export 'app_motion.dart';
 
+/// The paper of the light look, for a picture made without a theme (the shared
+/// photo looks the same in both looks).
+const Color lightPaper = Color(0xFFF6F1E7);
+
 /// The Cottage palette, light and dark (style guide sections 2 and 3).
 ///
 /// Widgets read it with `context.appColors` (or
@@ -212,7 +216,7 @@ class AppColors extends ThemeExtension<AppColors> {
   };
 
   static const AppColors light = AppColors(
-    paper: Color(0xFFF6F1E7),
+    paper: lightPaper,
     card: Color(0xFFFBF8F1),
     card2: Color(0xFFEEE7D6),
     cover: Color(0xFFE8DFCA),

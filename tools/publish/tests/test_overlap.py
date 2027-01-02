@@ -86,7 +86,7 @@ def test_takedown_while_a_publish_plans_stops_before_the_first_upload(host, loca
             run(P.Host(host.store), "takedown", "m-1", "--src", str(local))
 
     a = argparse.Namespace(src=str(other), min_age=0, no_recognition=False, dry_run=False, force=False,
-                           allow_removals=False, keep=10)
+                           allow_removals=False, keep=10, credit_ok=[])
     with pytest.raises(P.PublishError, match="another run"):
         P.cmd_publish(host, a, log)
     assert_taken_down(host)

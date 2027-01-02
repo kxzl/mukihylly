@@ -18,6 +18,7 @@ import '../../theme/app_theme.dart';
 import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
+import '../catalog_images_scope.dart';
 import '../collection_scope.dart';
 import '../book/book.dart';
 import '../motion/motion.dart';
@@ -570,6 +571,8 @@ class _MugFloor extends StatelessWidget {
               child: _BigMug(mug: mug, size: DetailBookTokens.mugSize),
             ),
           ),
+        // Right under the picture.
+        if (!_stack(context)) _PhotoCredit(mug: mug),
         if (removed != null) ...[
           _UndoCard(mark: removed.mark, onUndo: onUndo),
           const SizedBox(height: AppSpacing.m),
@@ -578,7 +581,11 @@ class _MugFloor extends StatelessWidget {
         // Right under "You have this mug", on the first screen.
         if (entry != null && owned && CaptureScope.of(context) != null) ...[
           const SizedBox(height: AppSpacing.s),
-          _TakePhoto(mugId: mug.id, hasPhoto: entry.photo != null),
+          _PhotoButtons(
+            key: ValueKey('photo-buttons-${mug.id}'),
+            mugId: mug.id,
+            hasPhoto: entry.photo != null,
+          ),
         ],
         if (!owned) ...[
           const SizedBox(height: AppSpacing.s),
@@ -613,6 +620,9 @@ class _MugFloor extends StatelessWidget {
             ),
           ),
         ],
+        // At larger text the line is tall: under the main buttons, so it pushes
+        // none of them off a small phone.
+        if (_stack(context)) _PhotoCredit(mug: mug),
         if (kind) ...[
           const SizedBox(height: AppSpacing.m),
           _KindLine(mug: mug),
@@ -657,6 +667,40 @@ class _MugFloor extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Who took the picture above, only while it is the catalog picture of a
+/// collector's photo: never under the user's own photo or a drawn mug. One
+/// plain text, so a long name wraps and a screen reader reads it once.
+class _PhotoCredit extends StatelessWidget {
+  const _PhotoCredit({required this.mug});
+
+  final Mug mug;
+
+  @override
+  Widget build(BuildContext context) {
+    // The name the drawn picture carries, not just what the catalog says.
+    final name = CatalogImagesScope.maybeOf(context)?.creditOf(mug);
+    if (name == null) return const SizedBox.shrink();
+    // The same choice as [MugPicture]: an owned mug's photo comes first.
+    final entry = CollectionScope.of(context).entryOf(mug.id);
+    final own =
+        entry?.mark == Mark.owned &&
+        entry?.photo != null &&
+        CaptureScope.of(context) != null;
+    if (own) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      child: Text(
+        name.isEmpty
+            ? Strings.photoCreditNobody
+            : Strings.photoCreditName(name),
+        key: const ValueKey('photo-credit'),
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
     );
   }
 }
@@ -989,25 +1033,136 @@ class _OwnedSinceRow extends StatelessWidget {
   }
 }
 
-/// "Add my photo", or "Retake my photo" when there is one. Only for owned mugs.
-class _TakePhoto extends StatelessWidget {
-  const _TakePhoto({required this.mugId, required this.hasPhoto});
+/// "Add my photo", or, when there is one, "Retake my photo" with "Share my
+/// photo" beside it (under it with large text). Only for owned mugs.
+class _PhotoButtons extends StatefulWidget {
+  const _PhotoButtons({super.key, required this.mugId, required this.hasPhoto});
 
   final String mugId;
   final bool hasPhoto;
 
   @override
-  Widget build(BuildContext context) => PencilButton(
-    key: const ValueKey('photo-add'),
-    index: 2,
-    primary: false,
-    onPressed: () {
-      final store = CollectionScope.storeOf(context);
-      if (refuseIfReadOnly(context, store)) return;
-      MyPhotoScreen.open(context, mugId);
-    },
-    label: hasPhoto ? Strings.photoReplace : Strings.photoAdd,
-  );
+  State<_PhotoButtons> createState() => _PhotoButtonsState();
+}
+
+class _PhotoButtonsState extends State<_PhotoButtons> {
+  /// A second tap while the sheet is on its way does nothing.
+  bool _sharing = false;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(_PhotoButtons old) {
+    super.didUpdateWidget(old);
+    // The failure was about the photo that has gone, or the one before.
+    if (old.hasPhoto != widget.hasPhoto) _failed = false;
+  }
+
+  void _take() {
+    final store = CollectionScope.storeOf(context);
+    if (refuseIfReadOnly(context, store)) return;
+    if (_failed) setState(() => _failed = false);
+    MyPhotoScreen.open(context, widget.mugId);
+  }
+
+  /// Shares the user's own photo, never a catalog picture: only the file the
+  /// entry points at is read. It changes nothing, so it also works in a
+  /// session that saves nothing.
+  Future<void> _share(BuildContext button) async {
+    if (_sharing) return;
+    _sharing = true;
+    if (_failed) setState(() => _failed = false);
+    final services = CaptureScope.of(context)!;
+    final store = CollectionScope.storeOf(context);
+    final box = button.findRenderObject()! as RenderBox;
+    final origin = box.localToGlobal(Offset.zero) & box.size;
+    final mugId = widget.mugId;
+    final route = ModalRoute.of(context);
+    final taken = store.value.entryOf(mugId)?.photoAt;
+    // Whether the sheet is still asked for: the user has not left the page,
+    // gone to another one, or retaken or removed the photo meanwhile.
+    bool wanted() {
+      if (!mounted || !(route?.isCurrent ?? true)) return false;
+      final entry = store.value.entryOf(mugId);
+      return entry?.mark == Mark.owned &&
+          entry?.photo != null &&
+          entry?.photoAt == taken;
+    }
+
+    try {
+      // Read under the mug's lock, so no retake or conversion moves the file.
+      final (bytes, cutout) = await services.photos.locked(mugId, () async {
+        final entry = store.value.entryOf(mugId)!;
+        return (
+          await services.photos.file(entry.photo!).readAsBytes(),
+          entry.photoCutout,
+        );
+      });
+      if (!wanted()) return;
+      await services.sharePicture(
+        bytes,
+        cutout: cutout,
+        origin: origin,
+        wanted: wanted,
+      );
+    } catch (_) {
+      if (wanted()) setState(() => _failed = true);
+    } finally {
+      _sharing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final beside = widget.hasPhoto && !_stack(context);
+    final take = PencilButton(
+      key: const ValueKey('photo-add'),
+      index: 2,
+      primary: false,
+      tight: beside,
+      onPressed: _take,
+      label: widget.hasPhoto ? Strings.photoReplace : Strings.photoAdd,
+    );
+    if (!widget.hasPhoto) return take;
+    final share = Builder(
+      builder: (button) => PencilButton(
+        key: const ValueKey('photo-share'),
+        index: 3,
+        primary: false,
+        tight: beside,
+        maxLines: 3,
+        onPressed: () => _share(button),
+        label: Strings.photoShare,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: [
+        if (beside)
+          Row(
+            spacing: AppSpacing.s,
+            children: [
+              Expanded(child: take),
+              Expanded(child: share),
+            ],
+          )
+        else ...[
+          take,
+          share,
+        ],
+        if (_failed)
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              Strings.photoShareFailed,
+              key: const ValueKey('share-failed'),
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// "Remove my photo", low on the page, with a confirm.

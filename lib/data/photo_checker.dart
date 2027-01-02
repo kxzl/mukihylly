@@ -11,8 +11,8 @@ import 'photo_decode.dart';
 /// How long the cut-out may take before the whole-mug checks are left out.
 const Duration photoCutLimit = Duration(seconds: 10);
 
-/// Runs [checkPhoto] on the photo in [file] without blocking the UI thread: the
-/// engine decodes it scaled down, and the checks run in an isolate. With a
+/// Runs [checkPhoto] on the photo in [file] without blocking the UI thread: it is
+/// decoded scaled down ([readScaled]), and the checks run in an isolate. With a
 /// [segmenter] the whole-mug checks run too; when it cannot cut (no ML Kit, no
 /// model yet, a failure, or longer than [cutLimit]) they are skipped silently
 /// and [PhotoReport.mask] is null. The caller owns the segmenter (warm-up and
@@ -26,13 +26,7 @@ Future<PhotoReport> checkPhotoFile(
   if (min(width, height) < PhotoCheckLimits.minShortSide) {
     return const PhotoReport(findings: [PhotoFinding.tooSmall]);
   }
-  final image = await decodeScaled(file, maxSide: PhotoCheckLimits.workSide);
-  final RgbaImage picture;
-  try {
-    picture = await toRgba(image);
-  } finally {
-    image.dispose();
-  }
+  final picture = await readScaled(file, maxSide: PhotoCheckLimits.workSide);
   RgbaImage? cutout;
   if (segmenter != null) {
     try {

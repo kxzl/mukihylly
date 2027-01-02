@@ -3,9 +3,11 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
 import '../logic/rgba_image.dart';
+import 'pack_image_provider.dart';
 
 /// Reads and decodes image files. The file read is async I/O and the decoding
 /// runs on worker threads, so none of it blocks the UI thread. Camera photos
@@ -62,6 +64,32 @@ Future<RgbaImage> readScaled(File file, {required int maxSide}) async {
   } finally {
     image.dispose();
   }
+}
+
+/// The straight RGBA pixels of [image], with its long side at most [maxSide], as
+/// the phone decodes them. Null when the engine has to: no decoder on this phone,
+/// or a picture that is no file, pack entry or bytes. Throws if the phone cannot
+/// decode it.
+Future<RgbaImage?> pixelsByPhone(
+  ImageProvider image, {
+  required int maxSide,
+}) async {
+  if (!nativeDecoding) return null;
+  return switch (image) {
+    FileImage(:final file) => _nativeRgba({
+      'path': file.path,
+      'maxSide': maxSide,
+    }),
+    PackImageProvider(:final reader, :final name, :final read) => _nativeRgba({
+      'bytes': await read(reader, name),
+      'maxSide': maxSide,
+    }),
+    MemoryImage(:final bytes) => _nativeRgba({
+      'bytes': bytes,
+      'maxSide': maxSide,
+    }),
+    _ => null,
+  };
 }
 
 /// As [readScaled], as the bytes of a PNG.

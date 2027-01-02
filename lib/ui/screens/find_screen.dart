@@ -58,6 +58,9 @@ class _FindScreenState extends State<FindScreen> {
   final TextEditingController _text = TextEditingController();
   final Map<String, _Change> _changes = {};
 
+  /// On the first row of the result.
+  final GlobalKey _first = GlobalKey();
+
   // The result is worked out again only when its inputs change.
   (Catalog, SortOrder, String, String)? _for;
   List<Mug> _sorted = const [];
@@ -100,7 +103,9 @@ class _FindScreenState extends State<FindScreen> {
     // A mug whose removal is still on offer comes back with the mark, so
     // Undo must give that entry back.
     final removed = again ? earlier.removed : removedByNote(store, mug.id);
-    toggleMark(context, mug.id, mark);
+    // No slip: the row says it, and a slip would lie over its Undo. The stamp
+    // of a round number still comes, on a slip.
+    toggleMark(context, mug.id, mark, note: false);
     final after = store.value.entryOf(mug.id);
     // Nothing changed (a session that saves nothing): nothing to undo.
     if (after == null || identical(after, current)) return;
@@ -122,6 +127,19 @@ class _FindScreenState extends State<FindScreen> {
     final before = change.before ?? change.removed;
     if (before != null) store.restore(mug.id, before);
     setState(() {});
+  }
+
+  /// The keyboard's search key: the first mug found comes into view with its
+  /// buttons, which large text can leave under the screen's edge.
+  void _showFirst() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final row = _first.currentContext;
+      if (row == null || !row.mounted) return;
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
   }
 
   void _clear() => setState(_text.clear);
@@ -194,6 +212,7 @@ class _FindScreenState extends State<FindScreen> {
       // With large text the words need the room of the glass.
       icon: roomy ? null : PencilGlyph.search,
       onChanged: (_) => setState(() {}),
+      onSubmitted: (_) => _showFirst(),
       textInputAction: TextInputAction.search,
     );
     // With large text Clear goes under the field, which needs the width. The
@@ -234,7 +253,7 @@ class _FindScreenState extends State<FindScreen> {
           final change = last != null && identical(last.after, entry)
               ? last
               : null;
-          return _FindRow(
+          final row = _FindRow(
             key: ValueKey('find-${mug.id}'),
             mug: mug,
             entry: entry,
@@ -244,6 +263,7 @@ class _FindScreenState extends State<FindScreen> {
             change: change,
             onUndo: () => _undo(mug),
           );
+          return index == 0 ? KeyedSubtree(key: _first, child: row) : row;
         },
       );
 

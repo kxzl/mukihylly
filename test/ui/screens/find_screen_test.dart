@@ -9,6 +9,7 @@ import 'package:mukihylly/l10n/l10n.dart';
 import 'package:mukihylly/models/app_settings.dart';
 import 'package:mukihylly/models/collection_entry.dart';
 import 'package:mukihylly/strings.dart';
+import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/mug_detail_screen.dart';
@@ -135,10 +136,8 @@ void main() {
   ) async {
     final wished = entry(Mark.wishlist, value: 20);
     final store = await pumpFind(tester, entries: {'delta': wished});
-    await tester.tap(key('have-delta'));
-    await tester.pumpAndSettle();
-    await tester.tap(key('undo-delta'));
-    await tester.pumpAndSettle();
+    await press(tester, 'have-delta');
+    await press(tester, 'undo-delta');
     expect(store.value.entryOf('delta'), wished);
   });
 
@@ -340,6 +339,46 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+  }
+
+  for (final button in ['have', 'want']) {
+    testWidgets('no slip lies over Undo after "$button", largest text', (
+      tester,
+    ) async {
+      final store = await pumpFind(tester);
+      smallPhone(tester, store, 2);
+      await tester.pumpAndSettle();
+      await type(tester, 'delta');
+      await tester.ensureVisible(key('$button-delta'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('$button-delta'));
+      await tester.pumpAndSettle();
+      expect(find.byType(StickyNoteToast), findsNothing);
+      expect(key('undo-delta').hitTestable(), findsOneWidget);
+    });
+  }
+
+  for (final lang in ['en', 'nb', 'fi', 'sv']) {
+    testWidgets('the search key shows the first mug\'s buttons, $lang', (
+      tester,
+    ) async {
+      final store = await pumpFind(tester, language: lang);
+      smallPhone(tester, store, 2);
+      await tester.pumpAndSettle();
+      await tester.showKeyboard(find.byType(EditableText));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.enterText(find.byType(EditableText), 'delta');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pump();
+      // The keyboard goes.
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      for (final button in ['have-delta', 'want-delta']) {
+        expect(key(button).hitTestable(), findsOneWidget, reason: button);
+        expect(tester.getRect(key(button)).bottom, lessThanOrEqualTo(640));
+      }
+    });
   }
 
   testWidgets('tap, tap down the list adds both mugs', (tester) async {

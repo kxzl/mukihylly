@@ -32,10 +32,22 @@ class CaptureScreen extends StatefulWidget {
   const CaptureScreen({
     super.key,
     required this.gateway,
+    required this.openingText,
+    required this.hintText,
     this.diagnostics,
     this.pickPhoto,
     this.discardPhoto,
+    this.zoomChoice = false,
   }) : assert((pickPhoto == null) == (discardPhoto == null));
+
+  /// The words while the camera starts and under the outline. No default:
+  /// [Strings.captureOpening] says that the photo stays on the phone, which a
+  /// page that sends it must not say.
+  final String openingText;
+  final String hintText;
+
+  /// Shows a 1x and a 2x button when the camera can zoom.
+  final bool zoomChoice;
 
   /// The camera. The screen opens it and disposes it.
   final CameraGateway gateway;
@@ -129,6 +141,32 @@ class _CaptureScreenState extends State<CaptureScreen>
 
   void _close() => Navigator.of(context).pop();
 
+  Future<void> _zoom(double level) async {
+    await gateway.setZoom(level);
+    if (mounted) setState(() {});
+  }
+
+  /// 1x and 2x (less on a camera that cannot do 2x), or null.
+  Widget? _zoomButtons() {
+    if (!widget.zoomChoice || gateway.maxZoom <= 1) return null;
+    final busy = _picking || phase == CameraPhase.taking;
+    final close = math.min(2.0, gateway.maxZoom);
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppSpacing.s,
+      children: [
+        for (final (index, level) in [1.0, close].indexed)
+          _ZoomChip(
+            key: ValueKey('capture-zoom-$index'),
+            index: index,
+            level: level,
+            selected: (gateway.zoom >= (1 + close) / 2) == (index == 1),
+            onTap: busy ? null : () => _zoom(level),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -150,7 +188,10 @@ class _CaptureScreenState extends State<CaptureScreen>
         note: note == null ? null : _Hint(note, live: true),
         extra: [?gallery],
       ),
-      CameraPhase.opening => CameraOpening(onClose: _close),
+      CameraPhase.opening => CameraOpening(
+        onClose: _close,
+        words: widget.openingText,
+      ),
       _ => _Viewfinder(
         gateway: widget.gateway,
         busy: phase == CameraPhase.taking || _picking,
@@ -158,6 +199,8 @@ class _CaptureScreenState extends State<CaptureScreen>
         gallery: gallery,
         onShoot: _shoot,
         onClose: _close,
+        zoom: _zoomButtons(),
+        hint: widget.hintText,
       ),
     };
     return CameraBars(
@@ -186,9 +229,46 @@ class _CaptureScreenState extends State<CaptureScreen>
   }
 }
 
+/// A zoom button. It shows "2x"; a screen reader also says the word zoom.
+class _ZoomChip extends StatelessWidget {
+  const _ZoomChip({
+    super.key,
+    required this.index,
+    required this.level,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int index;
+  final double level;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = Strings.zoomTimes(level);
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      selected: selected,
+      label: Strings.zoomSpoken(times),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: PencilChip(
+        index: index,
+        label: times,
+        selected: selected,
+        onSelected: onTap == null ? null : (_) => onTap!(),
+      ),
+    );
+  }
+}
+
 /// The preview with the outline, the hint, the close and shutter buttons.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder({
+    required this.hint,
+    this.zoom,
     required this.gateway,
     required this.busy,
     required this.onShoot,
@@ -196,6 +276,12 @@ class _Viewfinder extends StatelessWidget {
     required this.note,
     this.gallery,
   });
+
+  /// The words under the outline.
+  final String hint;
+
+  /// The zoom buttons above the shutter, or null.
+  final Widget? zoom;
 
   final CameraGateway gateway;
   final bool busy;
@@ -251,10 +337,7 @@ class _Viewfinder extends StatelessWidget {
                             spacing: AppSpacing.m,
                             children: [
                               MugOutline(width: width),
-                              _Hint(
-                                note ?? Strings.captureHint,
-                                live: note != null,
-                              ),
+                              _Hint(note ?? hint, live: note != null),
                             ],
                           ),
                         ),
@@ -273,6 +356,7 @@ class _Viewfinder extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: AppSpacing.m,
                 children: [
+                  ?zoom,
                   CaptureShutter(enabled: !busy, onPressed: onShoot),
                   if (gallery case final Widget button)
                     Padding(

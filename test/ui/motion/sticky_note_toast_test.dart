@@ -1,6 +1,9 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/theme/app_theme.dart';
 import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/motion/motion.dart';
@@ -590,4 +593,175 @@ void main() {
     await tester.pump(ms(1));
     expect(info.isGone, isTrue);
   });
+
+  testWidgets('a second error under a kept slip leaves the first one', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    StickyNoteToast.show(
+      context,
+      message: 'removed',
+      actionLabel: 'Undo',
+      onAction: () {},
+      keep: true,
+    );
+    for (final (message, about) in [
+      (Strings.saveFailed, SlipTopic.save),
+      ('no copy', SlipTopic.copy),
+      ('no copy', SlipTopic.copy),
+    ]) {
+      StickyNoteToast.show(
+        context,
+        message: message,
+        isError: true,
+        about: about,
+      );
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('removed\n${Strings.saveFailed}\nno copy'), findsOneWidget);
+
+    StickyNoteToast.settle(context, SlipTopic.save);
+    await tester.pump();
+    expect(find.text('removed\nno copy'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 15));
+  });
+
+  for (final way in ['its button', 'a page that opens']) {
+    testWidgets('an error under a kept slip is told when $way takes the slip '
+        'away', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      StickyNoteToast.show(
+        context,
+        message: 'removed',
+        actionLabel: 'Undo',
+        onAction: () {},
+        keep: true,
+      );
+      StickyNoteToast.show(context, message: 'no copy', isError: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      way == 'its button'
+          ? await tester.tap(find.text('Undo'))
+          : StickyNoteToast.dismissAction(context);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('no copy'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      // A later note does not hide it either.
+      StickyNoteToast.show(context, message: 'done');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('done\nno copy'), findsOneWidget);
+      // Told once more is enough: the one after that is clean.
+      StickyNoteToast.show(context, message: 'next');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('next'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('no copy'), findsNothing);
+    });
+  }
+
+  testWidgets('what works again takes back only the errors about it, also the '
+      "slip's own", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: SizedBox()),
+      ),
+    );
+    final context = tester.element(find.byType(Scaffold));
+    void error(SlipTopic about) => StickyNoteToast.show(
+      context,
+      message: 'phone full',
+      isError: true,
+      about: about,
+    );
+    StickyNoteToast.show(
+      context,
+      message: 'removed',
+      actionLabel: 'Undo',
+      onAction: () {},
+      keep: true,
+    );
+    error(SlipTopic.restore);
+    error(SlipTopic.copy);
+    await tester.pump();
+    // The same words about two things are said once.
+    expect(find.text('removed\nphone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.copy);
+    await tester.pump();
+    expect(find.text('removed\nphone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.restore);
+    await tester.pump();
+    expect(find.text('removed'), findsOneWidget);
+    StickyNoteToast.dismissAction(context);
+
+    error(SlipTopic.restore);
+    await tester.pump(const Duration(seconds: 1));
+    StickyNoteToast.settle(context, SlipTopic.copy);
+    await tester.pumpAndSettle();
+    expect(find.text('phone full'), findsOneWidget);
+    StickyNoteToast.settle(context, SlipTopic.restore);
+    await tester.pumpAndSettle();
+    expect(find.text('phone full'), findsNothing);
+  });
+
+  for (final reader in [true, false]) {
+    testWidgets('a slip out of sight keeps its time, screen reader $reader at '
+        'the start', (tester) async {
+      final features = tester.platformDispatcher;
+      addTearDown(features.clearAccessibilityFeaturesTestValue);
+      void screenReader(bool on) => features.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(accessibleNavigation: on);
+      screenReader(reader);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      final context = tester.element(find.byType(Scaffold));
+      StickyNoteToast.show(
+        context,
+        message: 'removed',
+        actionLabel: 'Undo',
+        onAction: () {},
+      );
+      if (reader) await tester.pump(const Duration(seconds: 1));
+      final answered = Completer<void>();
+      unawaited(
+        StickyNoteToast.hiddenWhile(context, () => answered.future),
+      );
+      await tester.pump();
+      // The screen reader changes while the question is open.
+      screenReader(!reader);
+      await tester.pump();
+      screenReader(false);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 30));
+
+      answered.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 15));
+    });
+  }
 }

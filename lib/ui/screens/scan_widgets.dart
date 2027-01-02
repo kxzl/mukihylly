@@ -20,7 +20,17 @@ const double _tightLines = 1.15;
 TextStyle? _tight(BuildContext context, TextStyle? style) =>
     _isCompact(context) ? style?.copyWith(height: _tightLines) : style;
 
-enum _Slot { view, readout, controls, scrim, choices, search, bar, undo }
+enum _Slot {
+  view,
+  outline,
+  readout,
+  controls,
+  scrim,
+  choices,
+  search,
+  bar,
+  undo,
+}
 
 /// The widest the controls and the lists get: on a tablet they
 /// stand in the middle, under the mug, not across the whole screen.
@@ -28,8 +38,31 @@ const double _sheetWidth = 520;
 
 /// The top bar at the top, the view and the scrim over the whole screen, and
 /// everything else in what is left under the bar, so nothing lies under Close
-/// or Done however tall the bar grows.
+/// or Done however tall the bar grows. The controls stay under the outline, or
+/// beside it on a screen lying down, so a message never hides what is aimed
+/// at: with large text the outline moves up and gets smaller, and a long
+/// message scrolls.
 class _UnderBar extends MultiChildLayoutDelegate {
+  _UnderBar({
+    required this.textFactor,
+    required this.listed,
+    required this.onOutline,
+  });
+
+  final double textFactor;
+
+  /// A list or the search is up: nothing is aimed at, so what is below the
+  /// bar may lie over the outline, and needs the height.
+  final bool listed;
+
+  final ValueChanged<Rect> onOutline;
+
+  /// The height the buttons and a short message want under the outline.
+  static double _room(double textFactor) => 80 + 140 * textFactor;
+
+  /// The least share of the height under the bar that the outline keeps.
+  static const double _leastOutline = 0.35;
+
   @override
   void performLayout(Size size) {
     final bar = layoutChild(
@@ -41,18 +74,68 @@ class _UnderBar extends MultiChildLayoutDelegate {
       ),
     );
     positionChild(_Slot.bar, Offset.zero);
+    var column = math.min(size.width, _sheetWidth);
+    var left = (size.width - column) / 2;
+    var below = bar.height;
+    if (hasChild(_Slot.outline)) {
+      final lying = size.width > size.height;
+      final free = size.height - bar.height;
+      if (lying) {
+        // What the outline leaves of the width, when it is as tall as fits.
+        column = (size.width - free / OutlineGeometry.aspect - AppSpacing.l)
+            .clamp(math.min(size.width / 2, _sheetWidth), _sheetWidth);
+        left = size.width - column;
+      }
+      final outline = OutlineGeometry.outlineRect(
+        size,
+        within: Rect.fromLTWH(
+          0,
+          bar.height,
+          lying ? size.width - column : size.width,
+          lying
+              ? free - AppSpacing.s
+              : math.max(free - _room(textFactor), free * _leastOutline),
+        ),
+      );
+      layoutChild(_Slot.outline, BoxConstraints.tight(outline.size));
+      positionChild(_Slot.outline, outline.topLeft);
+      onOutline(outline);
+      if (!lying && !listed) below = outline.bottom + AppSpacing.xs;
+    }
     for (final slot in _Slot.values) {
-      if (slot == _Slot.bar || !hasChild(slot)) continue;
+      if (slot == _Slot.bar || slot == _Slot.outline || !hasChild(slot)) {
+        continue;
+      }
       final full = slot == _Slot.view || slot == _Slot.scrim;
-      final top = full ? 0.0 : bar.height;
-      final width = full ? size.width : math.min(size.width, _sheetWidth);
+      // The lists and the Undo chip stay in the middle, under the bar.
+      final controls = slot == _Slot.controls;
+      final width = full
+          ? size.width
+          : controls
+          ? column
+          : math.min(size.width, _sheetWidth);
+      final top = full ? 0.0 : (controls ? below : bar.height);
       layoutChild(slot, BoxConstraints.tight(Size(width, size.height - top)));
-      positionChild(slot, Offset((size.width - width) / 2, top));
+      positionChild(
+        slot,
+        Offset(
+          full
+              ? 0
+              : controls
+              ? left
+              : (size.width - width) / 2,
+          top,
+        ),
+      );
     }
   }
 
+  // The outline is reported at every layout, and the text size, the list and
+  // the screen's size are all it depends on, with the bar, which lays this
+  // out again by itself.
   @override
-  bool shouldRelayout(_UnderBar old) => false;
+  bool shouldRelayout(_UnderBar old) =>
+      old.textFactor != textFactor || old.listed != listed;
 }
 
 /// The dimmed screen behind a list or the search.
@@ -207,53 +290,44 @@ class _RenderBarLines extends RenderBox
       defaultHitTestChildren(result, position: position);
 }
 
-/// The preview with the outline.
+/// The preview.
 class _Viewfinder extends StatelessWidget {
-  const _Viewfinder({
-    required this.gateway,
-    required this.locked,
-    required this.onSize,
-  });
+  const _Viewfinder({required this.gateway, required this.onSize});
 
   final CameraGateway gateway;
-
-  /// True while a mug is in the outline and being dealt with: the outline
-  /// takes the lamp colour.
-  final bool locked;
 
   /// Told the size of the view, which the live loop maps the outline with.
   final ValueChanged<Size> onSize;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        CameraPreviewFill(gateway: gateway),
-        LayoutBuilder(
-          builder: (context, box) {
-            final size = Size(box.maxWidth, box.maxHeight);
-            onSize(size);
-            final rect = OutlineGeometry.outlineRect(size);
-            return Stack(
-              children: [
-                Positioned.fromRect(
-                  rect: rect,
-                  child: IgnorePointer(
-                    child: MugOutline(
-                      width: rect.width,
-                      color: locked ? colors.lamp : null,
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      onSize(Size(box.maxWidth, box.maxHeight));
+      return CameraPreviewFill(gateway: gateway);
+    },
+  );
+}
+
+/// The mug outline, as large as its slot.
+class _Outline extends StatelessWidget {
+  const _Outline({required this.locked});
+
+  /// True while a mug is in the outline and being dealt with: the outline
+  /// takes the lamp colour.
+  final bool locked;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final colors = context.appColors;
+        return MugOutline(
+          width: box.maxWidth,
+          color: locked ? colors.lamp : null,
+        );
+      },
+    ),
+  );
 }
 
 /// The status pill, the strip of likely mugs and the controls: a small gallery
@@ -310,6 +384,15 @@ class _Controls extends StatelessWidget {
   Widget build(BuildContext context) =>
       LayoutBuilder(builder: (context, box) => _build(context, box.maxWidth));
 
+  /// A screen lying down has little height for large text or a short window:
+  /// the buttons then stand side by side.
+  static bool _lying(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    return screen.width > screen.height &&
+        (UiScale.textFactorOf(context) >= UiScale.roomyTextFactor ||
+            screen.height < 480);
+  }
+
   /// Whether Gallery, beside the shutter and its word, has room for its word
   /// on one line.
   bool _galleryFits(BuildContext context, double width) {
@@ -342,7 +425,7 @@ class _Controls extends StatelessWidget {
       onPressed: shoot ?? () {},
       size: _shutter,
       // Large text leaves little height for the word under it.
-      wordBeside: stacked,
+      wordBeside: stacked || _lying(context),
     );
     final badge = fake
         // Developer text, English only: a debug build with a fake matcher
@@ -360,8 +443,24 @@ class _Controls extends StatelessWidget {
     final galleryScrolls = compact && _isNarrow(context);
     // Not while the likely mugs show: the camera is ready then.
     final find = onFindByName;
+    final lying = strip.isEmpty && _lying(context);
+    final findButton = find == null
+        ? null
+        : PencilButton(
+            key: const ValueKey('scan-find'),
+            glyph: PencilGlyph.search,
+            // With no shutter this is the main button.
+            primary: shoot == null,
+            maxLines: 3,
+            stackGlyph: !lying,
+            tight: lying,
+            onPressed: find,
+            label: Strings.addListTitle,
+          );
     return Padding(
-      padding: EdgeInsets.only(bottom: compact ? AppSpacing.s : AppSpacing.l),
+      padding: EdgeInsets.only(
+        bottom: compact || lying ? AppSpacing.s : AppSpacing.l,
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         spacing: gap,
@@ -395,17 +494,22 @@ class _Controls extends StatelessWidget {
               Flexible(
                 child: _Pill(text: text, working: working, scrolls: true),
               ),
-            PencilButton(
-              key: const ValueKey('scan-find'),
-              glyph: PencilGlyph.search,
-              // With no shutter this is the main button.
-              primary: shoot == null,
-              maxLines: 3,
-              onPressed: find,
-              label: Strings.addListTitle,
-            ),
+            if (!lying) findButton!,
           ],
-          if (stacked || shoot == null) ...[
+          if (lying)
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: AppSpacing.s,
+              runSpacing: AppSpacing.s,
+              children: [
+                ?findButton,
+                if (shoot != null) shutter,
+                gallery,
+                ?badge,
+              ],
+            )
+          else if (stacked || shoot == null) ...[
             ?badge,
             if (shoot != null) shutter,
             if (!galleryScrolls) gallery,

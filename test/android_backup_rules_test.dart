@@ -22,6 +22,8 @@ const List<String> notBackedUp = [
   '$docs/scene_pack/',
   '$docs/vectors/',
   '$docs/models/',
+  // Unsent texts and photos (the app support folder, `files/` on Android).
+  'files/outbox/',
 ];
 
 /// Whether an include [path] (a file or a folder ending in `/`) covers [target].

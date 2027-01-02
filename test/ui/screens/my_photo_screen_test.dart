@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/camera_gateway.dart';
+import 'package:mukihylly/data/catalog_images.dart';
 import 'package:mukihylly/app.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/collection_file.dart';
@@ -34,6 +35,7 @@ import 'package:mukihylly/ui/widgets/mug_image.dart';
 import 'package:mukihylly/ui/widgets/mug_picture.dart';
 
 import '../../helpers/answers.dart';
+import '../../helpers/one_picture.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
@@ -177,6 +179,7 @@ Future<World> pumpDetail(
   String id, {
   World? world,
   bool withServices = true,
+  CatalogImages? images,
 }) async {
   final w = world ?? World();
   addTearDown(w.dispose);
@@ -185,6 +188,7 @@ Future<World> pumpDetail(
       repository: fakeRepository(catalog: fixtureCatalog()),
       collection: w.store,
       capture: withServices ? w.services : null,
+      images: images,
     ),
   );
   tester
@@ -301,6 +305,16 @@ class _Unreadable extends FakePipeline {
   @override
   Future<Uint8List> useAsItIs(File photo) async =>
       throw const FileSystemException('cannot read');
+}
+
+/// A store that can say another collection took its place.
+class _SwapStore extends CollectionStore {
+  _SwapStore({required super.file, super.saveDelay});
+
+  int swaps = 0;
+
+  @override
+  int get swapCount => swaps;
 }
 
 class _LockedStore extends CollectionStore {
@@ -1531,7 +1545,7 @@ void main() {
       addTearDown(() => dir.deleteSync(recursive: true));
       final spy = _SpyFile(() async => dir);
       final world = World(
-        store: CollectionStore(file: spy, saveDelay: const Duration(days: 1))
+        store: _SwapStore(file: spy, saveDelay: const Duration(days: 1))
           ..value = CollectionState(entries: {'alpha': owned()}, loaded: true),
       );
       addTearDown(world.store.dispose);
@@ -1589,6 +1603,79 @@ void main() {
       expect(world.savedFiles(), [
         'photos/alpha.png',
       ], reason: 'the saved collection still points at it');
+    });
+
+    testWidgets('Remove deletes the file once a save works again', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      expect(world.savedFiles(), ['photos/alpha.png']);
+
+      spy.failing = false;
+      unawaited(world.store.flush());
+      await realUntil(
+        tester,
+        () => !world.savedFiles().contains('photos/alpha.png'),
+        'the photo file to be deleted',
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
+    testWidgets('Remove leaves the file while an Undo holds the mug', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      final release = world.store.undoHolds.hold('alpha');
+      spy.failing = false;
+      unawaited(world.store.flush());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      expect(world.savedFiles(), contains('photos/alpha.png'));
+
+      release();
+      await realUntil(
+        tester,
+        () => !world.savedFiles().contains('photos/alpha.png'),
+        'the photo file to be deleted',
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+    });
+
+    testWidgets('a late delete leaves the photo of swapped-in mugs alone', (
+      tester,
+    ) async {
+      final (world, spy) = await spyWorld(tester);
+      spy.failing = true;
+      await confirmRemove(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      // Another collection takes the place, then a save works again.
+      (world.store as _SwapStore).swaps++;
+      spy.failing = false;
+      unawaited(world.store.flush());
+      // The delete goes on between the fake and the real clock.
+      for (var i = 0; i < 100; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+      }
+
+      expect(world.savedFiles(), contains('photos/alpha.png'));
+      await tester.pumpAndSettle(const Duration(seconds: 12));
     });
 
     testWidgets('Remove deletes the file and brings the placeholder back', (
@@ -1803,7 +1890,12 @@ void main() {
               ),
             },
           );
-          await pumpDetail(tester, 'alpha', world: world);
+          await pumpDetail(
+            tester,
+            'alpha',
+            world: world,
+            images: pictures ? picturesOf({'alpha'}) : null,
+          );
           await tester.scrollUntilVisible(
             remove,
             200,
@@ -1839,5 +1931,34 @@ void main() {
         },
       );
     }
+  });
+
+  testWidgets('the remove question promises no picture that is not there', (
+    tester,
+  ) async {
+    AppConfig.debugCatalogPictures = true;
+    addTearDown(() => AppConfig.debugCatalogPictures = null);
+    final world = World(
+      entries: {
+        'alpha': CollectionEntry(
+          mark: Mark.owned,
+          added: DateTime(2026, 12, 1),
+          photo: 'photos/alpha.png',
+          photoAt: 1,
+        ),
+      },
+    );
+    await pumpDetail(tester, 'alpha', world: world);
+    await tester.scrollUntilVisible(
+      remove,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.photoRemoveBodyAlone), findsOneWidget);
+    expect(find.text(Strings.photoRemoveBody), findsNothing);
   });
 }

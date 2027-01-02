@@ -23,6 +23,33 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
   Completer<void>? holdCreate;
   int _nextId = 0;
 
+  /// The size the last camera was asked for.
+  ResolutionPreset? preset;
+
+  double minZoom = 1;
+  double maxZoom = 8;
+  bool zoomFails = false;
+  bool zoomHangs = false;
+  final List<double> zooms = [];
+  int zoomReads = 0;
+
+  @override
+  Future<double> getMinZoomLevel(int cameraId) async {
+    zoomReads++;
+    if (zoomFails) throw CameraException('zoomStateNotSet', 'no zoom');
+    return minZoom;
+  }
+
+  @override
+  Future<double> getMaxZoomLevel(int cameraId) async => maxZoom;
+
+  @override
+  Future<void> setZoomLevel(int cameraId, double zoom) {
+    if (zoomHangs) return Completer<void>().future;
+    zooms.add(zoom);
+    return Future.value();
+  }
+
   @override
   Future<List<CameraDescription>> availableCameras() async {
     final hold = holdCameras;
@@ -48,6 +75,7 @@ class _FakePlatform extends CameraPlatform with MockPlatformInterfaceMixin {
     holdCreate = null;
     await hold?.future;
     if (error != null) throw error;
+    preset = settings?.resolutionPreset;
     final id = _nextId++;
     log.add('create $id');
     return id;
@@ -428,6 +456,103 @@ void main() {
     );
     await settle();
     expect(gateway.previewAspect, 720 / 1280);
+    await gateway.dispose();
+  });
+
+  test(
+    'My photo and the scan ask for 1080p and leave the zoom alone',
+    () async {
+      await install(_FakePlatform());
+      final gateway = PluginCameraGateway();
+      await gateway.open();
+      await gateway.setZoom(2);
+
+      expect(platform.preset, ResolutionPreset.veryHigh);
+      expect(platform.zoomReads, 0);
+      expect(platform.zooms, isEmpty);
+      expect(gateway.maxZoom, 1);
+      await gateway.dispose();
+    },
+  );
+
+  test('a catalog photo asks for 4K and 2x', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway.catalogPhoto();
+    await gateway.open();
+
+    expect(platform.preset, ResolutionPreset.ultraHigh);
+    expect(platform.zooms, [2]);
+    expect(gateway.zoom, 2);
+    expect(gateway.maxZoom, 8);
+    await gateway.dispose();
+  });
+
+  test('the zoom stays within what the phone has', () async {
+    await install(_FakePlatform()..maxZoom = 1.5);
+    final gateway = PluginCameraGateway.catalogPhoto();
+    await gateway.open();
+    expect(gateway.zoom, 1.5);
+
+    await gateway.setZoom(0.2);
+    expect(gateway.zoom, 1);
+    await gateway.setZoom(20);
+    expect(platform.zooms, [1.5, 1, 1.5]);
+    await gateway.dispose();
+  });
+
+  test('the chosen zoom is kept when the camera opens again', () async {
+    await install(_FakePlatform());
+    final gateway = PluginCameraGateway.catalogPhoto();
+    await gateway.open();
+    await gateway.setZoom(1);
+    await gateway.dispose();
+    await gateway.open();
+
+    expect(platform.zooms, [2, 1, 1]);
+    expect(gateway.zoom, 1);
+    await gateway.dispose();
+  });
+
+  test('a phone that cannot zoom opens and shoots without an error', () async {
+    for (final p in [
+      _FakePlatform()..maxZoom = 1,
+      _FakePlatform()..zoomFails = true,
+    ]) {
+      await install(p);
+      final gateway = PluginCameraGateway.catalogPhoto();
+      await gateway.open();
+      await gateway.setZoom(2);
+
+      expect(platform.zooms, isEmpty);
+      expect(gateway.zoom, 1);
+      expect(gateway.maxZoom, 1);
+      expect(await gateway.takePicture(), '/cache/shot.jpg');
+      await gateway.dispose();
+    }
+  });
+
+  test('a zoom that fails is in the readout under its own name', () async {
+    await install(_FakePlatform()..zoomFails = true);
+    final d = CaptureDiagnostics();
+    final gateway = PluginCameraGateway.catalogPhoto(diagnostics: d);
+    await gateway.open();
+
+    expect(d.values['zoom'], contains('zoomStateNotSet'));
+    expect(d.values['camera error'], 'none');
+    await gateway.dispose();
+  });
+
+  test('a zoom that never answers does not hold the open', () async {
+    await install(_FakePlatform()..zoomHangs = true);
+    final d = CaptureDiagnostics();
+    final gateway = PluginCameraGateway.catalogPhoto(
+      diagnostics: d,
+      releaseWait: const Duration(milliseconds: 40),
+    );
+    await gateway.open();
+
+    expect(gateway.zoom, 1);
+    expect(d.values['zoom'], contains('TimeoutException'));
     await gateway.dispose();
   });
 

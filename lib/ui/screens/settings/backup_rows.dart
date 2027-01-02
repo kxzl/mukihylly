@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/backup_size.dart';
+import '../../../data/folder_copy.dart';
 import '../../../strings.dart';
 import '../../../theme/app_theme.dart';
 import '../../backup_scope.dart';
@@ -101,6 +102,8 @@ class _AutoCopyRowState extends State<AutoCopyRow> {
     Object? written;
     try {
       written = await job();
+    } on FolderCopyException {
+      if (mounted) tellPickFailed(context);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -55,9 +55,9 @@ class SceneInfo {
   /// The scene name, as in the json. Scene names are data, like the catalog.
   final String title;
 
-  /// The name on the screen: [title], or its translation where it has one.
-  String get name =>
-      id == 'pencil-winter-village' ? Strings.sceneWinterVillage : title;
+  /// The name on the screen: [title] in the app's language. A title this
+  /// build does not know (a newer scene pack) stays as it is.
+  String get name => _sceneNames[title]?.call() ?? title;
 
   /// [SceneStyleSet.pencil] or [SceneStyleSet.ink].
   final SceneStyleSet style;
@@ -95,6 +95,34 @@ class SceneInfo {
   @override
   int get hashCode => id.hashCode;
 }
+
+/// The translated name of each scene title this build knows.
+final Map<String, String Function()> _sceneNames = {
+  'Snowy Pond': () => Strings.sceneSnowyPond,
+  'Meadow Day': () => Strings.sceneMeadowDay,
+  'Sea Rocks': () => Strings.sceneSeaRocks,
+  'Spruce Wood': () => Strings.sceneSpruceWood,
+  'Harbour Morning': () => Strings.sceneHarbourMorning,
+  'Snowy Yard': () => Strings.sceneSnowyYard,
+  'Winter Village': () => Strings.sceneWinterVillage,
+  'Kitchen Table': () => Strings.sceneKitchenTable,
+  'Northern Lights': () => Strings.sceneNorthernLights,
+  'Starry Verandah': () => Strings.sceneStarryVerandah,
+  'Midsummer Night': () => Strings.sceneMidsummerNight,
+  'Bonfire Shore': () => Strings.sceneBonfireShore,
+  'Midsummer Meadow': () => Strings.sceneMidsummerMeadow,
+  'Autumn Lake': () => Strings.sceneAutumnLake,
+  'Blueberry Forest': () => Strings.sceneBlueberryForest,
+  'Rainy Window': () => Strings.sceneRainyWindow,
+  'Summer Verandah': () => Strings.sceneSummerVerandah,
+  'Bookshop Window': () => Strings.sceneBookshopWindow,
+  'Foggy Skerries': () => Strings.sceneFoggySkerries,
+  'Wood Anemones': () => Strings.sceneWoodAnemones,
+  'Apple Harvest': () => Strings.sceneAppleHarvest,
+  'Blue Hour Ski Track': () => Strings.sceneBlueHourSkiTrack,
+  'Sauna Jetty': () => Strings.sceneSaunaJetty,
+  'Advent Window': () => Strings.sceneAdventWindow,
+};
 
 /// The scenes that are free to pick. A test checks this list against
 /// `assets/scenes/scenes.json`.

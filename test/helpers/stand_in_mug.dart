@@ -15,7 +15,11 @@ class ShotPictures extends CatalogImages {
     required super.pack,
     required super.refresh,
     required this.pics,
+    this.credits = const {},
   });
+
+  /// What the pack entry of a picture says, by mug id (`PackEntry.credit`).
+  final Map<String, String> credits;
 
   /// PNG bytes by mug id.
   final Map<String, Uint8List> pics;
@@ -32,6 +36,12 @@ class ShotPictures extends CatalogImages {
 
   @override
   bool isCutout(Mug mug) => pics.containsKey(mug.id);
+
+  @override
+  String? creditOf(Mug mug) => CatalogImages.shownCredit(
+    pics.containsKey(mug.id) ? credits[mug.id] : null,
+    mug.photoCredit,
+  );
 }
 
 const _glaze = [

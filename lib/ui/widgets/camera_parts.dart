@@ -190,7 +190,11 @@ class CaptureShutter extends StatelessWidget {
 /// Shown while the camera starts: the reason for the permission, in plain
 /// words, and a way out.
 class CameraOpening extends StatelessWidget {
-  const CameraOpening({super.key, this.onClose});
+  const CameraOpening({super.key, this.onClose, this.words});
+
+  /// What to say instead of [Strings.captureOpening], which promises that the
+  /// photo stays on the phone.
+  final String? words;
 
   /// The close button of this view, or null when the screen has its own.
   final VoidCallback? onClose;
@@ -202,12 +206,14 @@ class CameraOpening extends StatelessWidget {
         Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: PrintedPanel(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Text(
-                Strings.captureOpening,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
+            child: ScrollsIfTall(
+              child: PrintedPanel(
+                padding: const EdgeInsets.all(AppSpacing.l),
+                child: Text(
+                  words ?? Strings.captureOpening,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ),
             ),
           ),

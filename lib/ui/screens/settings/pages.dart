@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../config.dart';
+import '../../../data/collection_store.dart';
 import '../../../data/scene_pack_library.dart';
 import '../../../models/app_settings.dart';
 import '../../../strings.dart';
@@ -11,6 +12,7 @@ import '../../collection_scope.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../routes.dart';
 import '../../widgets/sub_page.dart';
+import '../../widgets/toggle_mark.dart';
 import 'backup_actions.dart';
 import 'backup_rows.dart';
 import 'catalog_row.dart';
@@ -64,7 +66,7 @@ class _SafeScreenState extends State<SafeScreen> {
   /// first. Read once, so the rows do not move while the page is open.
   late final bool _unread = () {
     final store = CollectionScope.storeOf(context);
-    return store.readOnly || store.keptBadFile;
+    return store.staysReadOnly || store.keptBadFile;
   }();
 
   /// Counts the kept collections deleted here: the size is measured again.
@@ -136,6 +138,8 @@ class LookScreen extends StatelessWidget {
   Widget _page(BuildContext context) {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
+    bool change(AppSettings Function(AppSettings) edit) =>
+        _change(context, store, edit);
     final scene = sceneById(
       settings.scenery,
       unlocked: settings.unlockedScenes,
@@ -163,7 +167,7 @@ class LookScreen extends StatelessWidget {
             SegmentOption(ThemeSetting.dark, Strings.themeDark),
           ],
           value: settings.theme,
-          onChanged: (v) => store.updateSettings((s) => s.copyWith(theme: v)),
+          onChanged: (v) => change((s) => s.copyWith(theme: v)),
         ),
         SettingRow<ClearSetting>(
           title: Strings.clearTitle,
@@ -178,7 +182,7 @@ class LookScreen extends StatelessWidget {
             SegmentOption(ClearSetting.clear, Strings.clearOn),
           ],
           value: settings.clear,
-          onChanged: (v) => store.updateSettings((s) => s.copyWith(clear: v)),
+          onChanged: (v) => change((s) => s.copyWith(clear: v)),
         ),
         SettingRow<MotionSetting>(
           title: Strings.motionTitle,
@@ -194,7 +198,7 @@ class LookScreen extends StatelessWidget {
           ],
           value: settings.motion,
           onChanged: (v) {
-            store.updateSettings((s) => s.copyWith(motion: v));
+            if (!change((s) => s.copyWith(motion: v))) return;
             // A small answer to a choice that can feel like a confession.
             if (v == MotionSetting.reduced && settings.motion != v) {
               StickyNoteToast.show(context, message: Strings.answerStill);
@@ -206,6 +210,18 @@ class LookScreen extends StatelessWidget {
   }
 }
 
+/// Changes a setting. False, and a note says why, in a session that saves
+/// nothing.
+bool _change(
+  BuildContext context,
+  CollectionStore store,
+  AppSettings Function(AppSettings) edit,
+) {
+  if (refuseIfReadOnly(context, store)) return false;
+  store.updateSettings(edit);
+  return true;
+}
+
 /// Order and money: what the app opens with, the order and the money.
 class MyMugsScreen extends StatelessWidget {
   const MyMugsScreen({super.key});
@@ -215,7 +231,7 @@ class MyMugsScreen extends StatelessWidget {
     final settings = CollectionScope.of(context).settings;
     final store = CollectionScope.storeOf(context);
     void change(AppSettings Function(AppSettings) edit) =>
-        store.updateSettings(edit);
+        _change(context, store, edit);
     return _RowsPage(
       title: Strings.orderTitle,
       rows: [

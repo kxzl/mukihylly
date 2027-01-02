@@ -212,16 +212,12 @@ class AutoCopyService {
 
   /// Opens the folder picker and, if the user picks one, turns the automatic
   /// copy on and writes the first copy at once. Returns null if the user
-  /// cancelled, else whether a copy was written. A picker that fails is shown
-  /// as the "lost" problem.
+  /// cancelled, else whether a copy was written. Throws a
+  /// [FolderCopyException] when no folder could be picked: nothing is saved
+  /// about that, for it says nothing about the folder in use and no later try
+  /// would clear it.
   Future<bool?> choose() async {
-    final PickedFolder? picked;
-    try {
-      picked = await platform.pickFolder();
-    } on FolderCopyException catch (e) {
-      status.noteCopyTried(problem: e.problem);
-      return false;
-    }
+    final picked = await platform.pickFolder();
     return picked == null ? null : use(picked);
   }
 

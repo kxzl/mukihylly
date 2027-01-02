@@ -18,6 +18,7 @@ import '../../collection_scope.dart';
 import '../../motion/motion_specs.dart';
 import '../../motion/sticky_note_toast.dart';
 import '../../pencil/pencil.dart';
+import '../../widgets/toggle_mark.dart';
 
 /// What a backup problem says on a sticky note.
 String backupProblemText(BackupProblem problem) => switch (problem) {
@@ -38,14 +39,15 @@ String copyProblemText(CopyProblem problem) => switch (problem) {
 };
 
 /// True, with a note that says so, when the mugs cannot be swapped now: this
-/// session saves nothing, or a copy is being saved.
+/// session saves nothing, or a copy is being fetched or saved.
 bool _cannotSwap(BuildContext context) {
-  final store = CollectionScope.storeOf(context);
-  if (store.readOnly) {
-    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+  if (refuseIfReadOnly(context, CollectionScope.storeOf(context))) return true;
+  final busy = BackupScope.of(context).busy;
+  if (busy && fetchingCopy.value) {
+    _waitForFetch(context);
     return true;
   }
-  if (BackupScope.autoCopyOf(context).running) {
+  if (busy || BackupScope.autoCopyOf(context).running) {
     StickyNoteToast.show(context, message: Strings.copyBusy);
     return true;
   }
@@ -95,7 +97,8 @@ Future<void> askBringBack(
 }
 
 /// Puts [aside] back and says so with [done], or says what went wrong. True
-/// when it is back.
+/// when it is back. A note lies over the page meanwhile: nothing can be marked,
+/// undone or started, and the page cannot be left, before the mugs are in place.
 Future<bool> bringBack(
   BuildContext context,
   SetAsideCollection aside, {
@@ -105,39 +108,114 @@ Future<bool> bringBack(
   final service = BackupScope.of(context);
   final status = BackupScope.statusOf(context);
   final store = service.store;
-  try {
-    await service.restoreSetAside(aside);
-    // The mugs kept aside are back; an Undo of a copy is not that.
-    if (aside.until == null) status.setUnreadNotice(false);
-    if (context.mounted) StickyNoteToast.show(context, message: done);
+  // What the user tapped can be gone once there are mugs (the card on an empty
+  // My mugs): how it ended is then told on the page that is open.
+  final page = _Page(context);
+  final work = service
+      .restoreSetAside(aside)
+      .then<Object?>((_) => null, onError: (Object e) => e);
+  final failure = await showPencilDialog<Object>(
+    context,
+    barrierDismissible: false,
+    builder: (_) => _WorkingNote(work),
+  );
+  // The mugs kept aside are back; an Undo of a copy is not that.
+  if (failure == null && aside.until == null) status.setUnreadNotice(false);
+  final note = await page.note();
+  if (note == null || !note.mounted) return failure == null;
+  if (failure == null) {
+    _replacedAll(note);
+    StickyNoteToast.show(note, message: done);
     return true;
-  } catch (e) {
-    if (!context.mounted) return false;
-    _error(
-      context,
-      // Broken off half way: the next start finishes it.
-      store.readOnly
-          ? Strings.collectionLocked(moveFailed: store.moveFailed)
-          : isPhoneFull(e)
-          ? Strings.phoneFull
-          : Strings.restoreAsideFailed,
-    );
-    return false;
   }
+  if (!_tellBrokenOff(note, store)) {
+    _error(
+      note,
+      isPhoneFull(failure) ? Strings.phoneFull : Strings.restoreAsideFailed,
+      about: SlipTopic.restore,
+    );
+  }
+  return false;
 }
 
-/// With [again] the note has a "Try again" button.
-void _error(BuildContext context, String message, {VoidCallback? again}) {
+/// Other mugs have taken the place of all: what said that could not be done no
+/// longer holds, and an Undo from before is for the mugs that went.
+void _replacedAll(BuildContext context) {
+  StickyNoteToast.settle(context, SlipTopic.restore);
+  StickyNoteToast.dismissAction(context);
+}
+
+/// True, with a note, when a swap broke off half way: the next start finishes
+/// it. Nothing is saved until then, so an Undo from before can do nothing.
+bool _tellBrokenOff(BuildContext context, CollectionStore store) {
+  if (!store.staysReadOnly) return false;
+  StickyNoteToast.dismissAction(context);
+  return refuseIfReadOnly(context, store);
+}
+
+/// "Getting your mugs..." over the page until [work] is done. Back and a tap
+/// outside do not close it. It gives what went wrong, or null.
+class _WorkingNote extends StatefulWidget {
+  const _WorkingNote(this.work);
+
+  final Future<Object?> work;
+
+  @override
+  State<_WorkingNote> createState() => _WorkingNoteState();
+}
+
+class _WorkingNoteState extends State<_WorkingNote> {
+  @override
+  void initState() {
+    super.initState();
+    widget.work.then((failure) {
+      if (!mounted) return;
+      // Its own route only: a question may have opened over the note.
+      final route = ModalRoute.of(context)!;
+      if (route.isCurrent) {
+        Navigator.of(context).pop(failure);
+      } else if (route.isActive) {
+        Navigator.of(context).removeRoute<Object?>(route, failure);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    child: PencilNoteDialog(title: Strings.importWorking),
+  );
+}
+
+/// With [again] the note has a "Try again" button, but not while an Undo is on
+/// offer: with a button it would take that slip's place, and the Undo comes
+/// first. What failed can be started again from Settings.
+void _error(
+  BuildContext context,
+  String message, {
+  required SlipTopic? about,
+  VoidCallback? again,
+}) {
   if (!context.mounted) return;
+  final retry = StickyNoteToast.isKeeping(context) ? null : again;
   StickyNoteToast.show(
     context,
     message: message,
     tint: StickyTint.heart,
     isError: true,
-    actionLabel: again == null ? null : Strings.scanRetry,
-    onAction: again,
+    about: about,
+    actionLabel: retry == null ? null : Strings.scanRetry,
+    onAction: retry,
   );
 }
+
+/// Says that no folder could be picked for the automatic copy.
+void tellPickFailed(BuildContext context) =>
+    _error(
+      context,
+      copyProblemText(CopyProblem.lost),
+      about: SlipTopic.autoCopy,
+    );
 
 /// Says how a try at the automatic copy ended: [written], or why not.
 void tellCopy(BuildContext context, {required bool written}) {
@@ -152,11 +230,13 @@ void tellCopy(BuildContext context, {required bool written}) {
         ? Strings.copyNothingYet
         : Strings.copyNotNow;
   }
+  if (written) StickyNoteToast.settle(context, SlipTopic.autoCopy);
   StickyNoteToast.show(
     context,
     message: message,
     tint: problem == null ? StickyTint.lamp : StickyTint.heart,
     isError: problem != null,
+    about: SlipTopic.autoCopy,
   );
 }
 
@@ -165,6 +245,9 @@ void tellCopy(BuildContext context, {required bool written}) {
 /// copy is brought back only after the usual question.
 Future<void> finishLatePick(BuildContext context) async {
   final copy = BackupScope.autoCopyOf(context);
+  final store = BackupScope.of(context).store;
+  // A late save may still be writing: what is marked from here on is not in it.
+  final before = store.dataRevision;
   final pick = await BackupScope.of(context).takeLate();
   if (pick == null) return;
   // The start may have begun an automatic copy: nothing is swapped meanwhile.
@@ -180,7 +263,10 @@ Future<void> finishLatePick(BuildContext context) async {
       }
       await importBackup(context, late: open);
     case LateSave(done: true):
-      BackupScope.statusOf(context).noteFileMade();
+      BackupScope.statusOf(
+        context,
+      ).noteFileMade(since: store.dataRevision - before);
+      StickyNoteToast.settle(context, SlipTopic.copy);
       // Longer than usual: they come back to another page than they left.
       StickyNoteToast.show(
         context,
@@ -191,65 +277,79 @@ Future<void> finishLatePick(BuildContext context) async {
       _error(
         context,
         damaged ? Strings.saveDamaged : Strings.exportFailed,
+        // No other copy that works makes a damaged one good.
+        about: damaged ? null : SlipTopic.copy,
         again: () => exportBackup(context, onPhone: true),
       );
     case LateFolder(:final folder?):
       final written = await copy.use(folder);
       if (context.mounted) tellCopy(context, written: written);
     case LateFolder():
-      _error(context, copyProblemText(CopyProblem.lost));
+      tellPickFailed(context);
   }
 }
 
 /// "Save a copy now" (and "Send my mugs"): writes the copy and opens the share
-/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is being made does nothing. After the
+/// sheet, or with [onPhone] the "save as" screen. A second tap while the file is
+/// being made says to wait. After the
 /// sheet closes it says only what is known. With no mug there is nothing to
 /// send or to remember.
 Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final service = BackupScope.of(context);
   if (service.busy) {
-    if (fetchingCopy.value) _waitForFetch(context);
+    if (fetchingCopy.value) {
+      _waitForFetch(context);
+    } else {
+      StickyNoteToast.show(context, message: Strings.copyBusy);
+    }
     return;
   }
   final store = service.store;
   // A session that cannot read the mugs cannot copy them: say that, not that
   // a file could not be read.
-  if (store.readOnly) {
-    _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
-    return;
-  }
+  if (refuseIfReadOnly(context, store)) return;
   if (store.value.entries.isEmpty) {
     StickyNoteToast.show(context, message: Strings.copyNothingYet);
     return;
   }
+  // The app can be used while the file is written: how it ended is told also
+  // when this page was left.
+  final page = _Page(context);
+  String message;
+  var isError = true;
+  var made = false;
   service.busy = true;
   try {
     final sent = onPhone
         ? await service.exportAndSave()
         : await service.exportAndShare();
-    if (context.mounted) {
-      StickyNoteToast.show(
-        context,
-        message: !sent
-            ? Strings.copyNotSent
-            : onPhone
-            ? Strings.copySaved
-            : Strings.copyMade,
-      );
-    }
+    isError = false;
+    made = sent;
+    message = !sent
+        ? Strings.copyNotSent
+        : onPhone
+        ? Strings.copySaved
+        : Strings.copyMade;
   } on BackupException catch (e) {
-    if (context.mounted) _error(context, backupProblemText(e.problem));
+    message = backupProblemText(e.problem);
   } on PlatformException catch (e) {
-    if (context.mounted) {
-      _error(
-        context,
-        e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed,
-      );
-    }
+    message = e.code == 'damaged' ? Strings.saveDamaged : Strings.exportFailed;
   } catch (_) {
-    if (context.mounted) _error(context, Strings.exportFailed);
+    message = Strings.exportFailed;
   } finally {
     service.busy = false;
+  }
+  final note = await page.note();
+  if (note == null || !note.mounted) return;
+  if (isError) {
+    _error(
+      note,
+      message,
+      about: message == Strings.saveDamaged ? null : SlipTopic.copy,
+    );
+  } else {
+    if (made) StickyNoteToast.settle(note, SlipTopic.copy);
+    StickyNoteToast.show(note, message: message);
   }
 }
 
@@ -271,15 +371,17 @@ void _waitForFetch(BuildContext context) =>
 
 /// A context inside the page that is open now, for a note that outlives the
 /// page it came from. Inside the tabs' inset where the page has one, so the
-/// note stands above the tabs.
-BuildContext _openPage(NavigatorState navigator) {
+/// note stands above the tabs. Null while that page is not built yet.
+BuildContext? _openPage(NavigatorState navigator) {
   late Route<void> top;
   // Looks at the top route and pops nothing.
   navigator.popUntil((route) {
     top = route as Route<void>;
     return true;
   });
-  var found = (top as ModalRoute<void>).subtreeContext!;
+  final page = (top as ModalRoute<void>).subtreeContext;
+  if (page == null) return null;
+  var found = page;
   void visit(Element element) {
     final inset = element.widget is BookTabsInset;
     element.visitChildElements((child) {
@@ -290,6 +392,32 @@ BuildContext _openPage(NavigatorState navigator) {
 
   found.visitChildElements(visit);
   return found;
+}
+
+/// The page a job was started on, which may be left while the job runs.
+class _Page {
+  _Page(this.context)
+    : navigator = Navigator.of(context),
+      route = ModalRoute.of(context);
+
+  final BuildContext context;
+  final NavigatorState navigator;
+  final ModalRoute<Object?>? route;
+
+  // A popped page is still mounted while it slides away.
+  bool get left => !context.mounted || !(route?.isActive ?? true);
+
+  /// Where a note about the job goes: this page, or the one that is open once
+  /// it was left, waiting until that one is built. Null when the app is gone.
+  Future<BuildContext?> note() async {
+    while (left) {
+      if (!navigator.mounted) return null;
+      final open = _openPage(navigator);
+      if (open != null) return open;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    return context;
+  }
 }
 
 /// "Bring a copy back" (and "Get my mugs back"): picks a file, checks it, asks before it replaces
@@ -306,27 +434,28 @@ Future<void> importBackup(
   final status = BackupScope.statusOf(context);
   // Said first: this phone may not be able to bring a copy back now.
   if (_cannotSwap(context)) return;
-  if (service.busy) {
-    if (fetchingCopy.value) _waitForFetch(context);
-    return;
-  }
   final store = service.store;
   final again = late == null ? null : () => importBackup(context);
-  final navigator = Navigator.of(context);
-  final route = ModalRoute.of(context);
-  // A popped page is still mounted while it slides away.
-  bool left() => !context.mounted || !(route?.isActive ?? true);
-  void tellLeft() {
-    if (!navigator.mounted) return;
+  final page = _Page(context);
+  bool left() => page.left;
+  Future<void> tellLeft() async {
+    final open = await page.note();
+    if (open == null || !open.mounted) return;
     _error(
-      _openPage(navigator),
+      open,
       Strings.importLeft,
-      again: () => importBackup(_openPage(navigator)),
+      about: SlipTopic.restore,
+      again: () {
+        final now = _openPage(page.navigator);
+        if (now != null) importBackup(now);
+      },
     );
   }
 
-  void failed(String message) =>
-      left() ? tellLeft() : _error(context, message, again: again);
+  Future<void> failed(String message) async =>
+      left()
+      ? tellLeft()
+      : _error(context, message, about: SlipTopic.restore, again: again);
   BackupPreview? preview;
   SetAsideCollection? replaced;
   service.busy = true;
@@ -344,22 +473,28 @@ Future<void> importBackup(
   try {
     file = await (late ?? service.pickFile)();
     if (file == null) return;
-    if (left()) return tellLeft();
+    if (left()) {
+      unawaited(tellLeft());
+      return;
+    }
     final checked = preview = await service.inspect(file);
-    if (!context.mounted || left()) return tellLeft();
+    if (!context.mounted || left()) {
+      unawaited(tellLeft());
+      return;
+    }
     final result = await showPencilDialog<_ImportResult>(
       context,
       builder: (_) => _ImportDialog(service: service, preview: checked),
     );
     if (result == null || !context.mounted) return;
     final problem = result.problem;
-    if (store.readOnly) {
-      // Broken off half way: the next start finishes it.
-      _error(context, Strings.collectionLocked(moveFailed: store.moveFailed));
-    } else if (problem != null) {
-      _error(context, backupProblemText(problem));
-    } else if (result.failed) {
-      _error(context, Strings.importFailed);
+    if (_tellBrokenOff(context, store)) return;
+    if (problem != null || result.failed) {
+      _error(
+        context,
+        problem == null ? Strings.importFailed : backupProblemText(problem),
+        about: SlipTopic.restore,
+      );
     } else {
       replaced = result.replaced;
     }
@@ -384,11 +519,16 @@ Future<void> importBackup(
   final unread = status.unreadNotice;
   status.setUnreadNotice(false);
   if (!context.mounted) return;
+  _replacedAll(context);
   if (replaced.state.entries.isEmpty) {
     // There was no mug to go back to.
     StickyNoteToast.show(
       context,
-      message: Strings.importDone(preview.owned, preview.photos),
+      message: Strings.importDone(
+        preview.owned,
+        preview.photos,
+        wanted: preview.wanted,
+      ),
     );
   } else if (await _askUndo(context, preview, replaced) && context.mounted) {
     if (await bringBack(context, replaced, done: Strings.undoRestoreDone)) {
@@ -417,7 +557,13 @@ Future<bool> _askUndo(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Strings.importDone(preview.owned, preview.photos)),
+            Text(
+              Strings.importDone(
+                preview.owned,
+                preview.photos,
+                wanted: preview.wanted,
+              ),
+            ),
             const SizedBox(height: AppSpacing.s),
             Text(Strings.importUndoKept(replaced.until!)),
             if (wait) ...[

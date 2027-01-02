@@ -80,6 +80,10 @@ class LocalPackImages extends CatalogImages {
   @override
   bool isCutout(Mug mug) => byMug[mug.id]?.cutout ?? false;
 
+  /// The local pictures are nobody's: never the real pack's names under them.
+  @override
+  String? creditOf(Mug mug) => null;
+
   @override
   MugFoot? footOf(Mug mug) => byMug[mug.id]?.foot;
 }

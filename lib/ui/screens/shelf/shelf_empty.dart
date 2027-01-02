@@ -6,6 +6,7 @@ import '../../../theme/app_theme.dart';
 import '../../book/book.dart';
 import '../../pencil/pencil.dart';
 import '../../icons/pencil_icons.dart';
+import '../../ui_scale.dart';
 import '../../widgets/add_mug.dart';
 import '../../widgets/ghost_mug.dart';
 import '../../widgets/pet_critter.dart';
@@ -33,8 +34,36 @@ class ShelfEmpty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.pencil.colors;
+    // On a phone on its side the two ways in stand side by side, so that
+    // both are whole above the tabs.
+    final beside =
+        BookTokens.isLow(MediaQuery.sizeOf(context)) &&
+        !UiScale.isRoomy(context);
+    final camera = PencilButton(
+      key: const ValueKey('empty-camera'),
+      glyph: PencilGlyph.camera,
+      label: Strings.addCameraTitle,
+      maxLines: 3,
+      onPressed: () => openCamera(context),
+    );
+    final byName = PencilButton(
+      key: const ValueKey('empty-name'),
+      glyph: PencilGlyph.search,
+      label: Strings.addListTitle,
+      maxLines: 3,
+      primary: false,
+      index: 1,
+      onPressed: () => openFindByName(context),
+    );
     return Padding(
-      padding: const EdgeInsets.all(AppSpacing.l),
+      padding: beside
+          ? const EdgeInsets.fromLTRB(
+              AppSpacing.l,
+              AppSpacing.s,
+              AppSpacing.l,
+              AppSpacing.l,
+            )
+          : const EdgeInsets.all(AppSpacing.l),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         spacing: AppSpacing.m,
@@ -56,27 +85,28 @@ class ShelfEmpty extends StatelessWidget {
           Column(
             children: [
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _stepWidth),
+                constraints: BoxConstraints(
+                  maxWidth: beside ? 2 * _stepWidth : _stepWidth,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: AppSpacing.sm,
                   children: [
-                    PencilButton(
-                      key: const ValueKey('empty-camera'),
-                      glyph: PencilGlyph.camera,
-                      label: Strings.addCameraTitle,
-                      maxLines: 3,
-                      onPressed: () => openCamera(context),
-                    ),
-                    PencilButton(
-                      key: const ValueKey('empty-name'),
-                      glyph: PencilGlyph.search,
-                      label: Strings.addListTitle,
-                      maxLines: 3,
-                      primary: false,
-                      index: 1,
-                      onPressed: () => openFindByName(context),
-                    ),
+                    if (beside)
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSpacing.sm,
+                          children: [
+                            Expanded(child: camera),
+                            Expanded(child: byName),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      camera,
+                      byName,
+                    ],
                     // For a new or wiped phone. White and last: most people
                     // here have no copy.
                     PencilButton(

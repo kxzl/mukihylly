@@ -10,7 +10,23 @@ class FakeCameraGateway implements CameraGateway {
     this.openFailure,
     this.shotFailure,
     this.photoPath = '/tmp/fake-shot.jpg',
+    this.maxZoom = 1,
   });
+
+  /// Every zoom the screen asked for.
+  final List<double> zooms = [];
+
+  @override
+  double zoom = 1;
+
+  @override
+  double maxZoom;
+
+  @override
+  Future<void> setZoom(double level) async {
+    zooms.add(level);
+    zoom = level.clamp(1, maxZoom);
+  }
 
   /// If set, [open] throws it.
   CameraGatewayException? openFailure;

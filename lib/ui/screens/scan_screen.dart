@@ -48,6 +48,7 @@ import '../widgets/mug_picture.dart';
 import 'scan_lists.dart';
 import 'scan_summary_screen.dart';
 import 'settings/printed_panel.dart';
+import '../widgets/toggle_mark.dart';
 import '../widgets/whole_name.dart';
 
 part 'scan_widgets.dart';
@@ -1260,7 +1261,15 @@ class _ScanScreenState extends State<ScanScreen>
       }
       if (!more || !mounted) return;
     }
-    final added = await adder.add(mug.id, png, cutout: !square);
+    // Removed, and its Undo still up: the mug comes back as it was (its note,
+    // photo and copies), as when it is marked anywhere else.
+    final back = bringBackRemoved(context, adder.store, mug.id);
+    final added = await adder.add(
+      mug.id,
+      png,
+      cutout: !square,
+      broughtBack: back,
+    );
     if (!mounted) return;
     unawaited(HapticFeedback.selectionClick());
     _armUndo();

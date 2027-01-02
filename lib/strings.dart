@@ -219,6 +219,9 @@ abstract final class Strings {
   static String toastOwnedName(String name) =>
       _f('toastOwnedName', '{name} is on the shelf!', {'name': name});
 
+  static String toastWishlistName(String name) =>
+      _f('toastWishlistName', '{name} is on your wishlist.', {'name': name});
+
   // Mug detail.
 
   /// Title of the mug detail screen.
@@ -604,10 +607,10 @@ abstract final class Strings {
       _t('importWorking', 'Getting your mugs...');
 
   /// Sticky note after a restore.
-  static String importDone(int mugs, int photos) => _f(
+  static String importDone(int mugs, int photos, {int wanted = 0}) => _f(
     'importDone',
     'Your mugs are back: {mugs}, {photos}.',
-    {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
+    {'mugs': mugsHeld(mugs, wanted), 'photos': photoCount(photos)},
   );
 
   /// Title of the note after a copy replaced the mugs. It waits for an answer.
@@ -1622,6 +1625,13 @@ abstract final class Strings {
 
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
+
+  /// The slip whose one Undo takes back several changes (2 or more).
+  static String undoChanges(int count) => _f(
+    'undoChanges',
+    'Undo takes back {count} changes.',
+    {'count': '$count'},
+  );
 
   // The mug page in words.
 

@@ -393,8 +393,11 @@ class BackupService {
   Future<bool> exportAndSave() => _exportTo(saveFile);
 
   Future<bool> _exportTo(Future<bool> Function(File file) send) async {
+    // Read before the document is taken: what is marked while the file is
+    // built or written is not in it.
+    final covered = status?.unsaved;
     final sent = await send(await export());
-    if (sent) status?.noteFileMade();
+    if (sent) status?.noteFileMade(covered: covered);
     return sent;
   }
 
@@ -446,15 +449,20 @@ class BackupService {
         // A side folder of an import that was cut off belongs to the current
         // collection: it goes back before that one is set aside.
         await _recoverNow(await documents());
+        final phone = store.value.settings;
         await store.restoreSetAside(aside);
+        store.updateSettings((s) => s.keepingEarned(phone));
+        await store.flush();
       });
+      // Still busy, as an import is: a file picked late asks its question only
+      // when this is done.
+      final m = migrator;
+      if (m != null) {
+        await m.heal();
+        unawaited(m.run());
+      }
     } finally {
       busy = false;
-    }
-    final m = migrator;
-    if (m != null) {
-      await m.heal();
-      unawaited(m.run());
     }
   }
 
@@ -531,21 +539,23 @@ class BackupService {
 
   /// [state], read from [document], with what stays from this phone. "Lines
   /// and letters", when the copy was made before there was such a setting: who
-  /// needs the Clear look keeps it. And "no" to the mug pictures, and that
-  /// they were asked about, so this phone is not asked again.
+  /// needs the Clear look keeps it. And "no" to the mug pictures, so who said
+  /// it on this phone is not asked again, and what [AppSettings.keepingEarned]
+  /// keeps.
   CollectionState _keepingPhone(CollectionState state, String document) {
     final phone = store.value.settings;
     final settings = (jsonDecode(document) as Map)['settings'];
     final hasLook = settings is Map && settings.containsKey('clear');
     return CollectionState(
       entries: state.entries,
-      settings: state.settings.copyWith(
-        clear: hasLook ? null : phone.clear,
-        picturesOfferDismissed:
-            state.settings.picturesOfferDismissed ||
-            phone.picturesOfferDismissed,
-        picturesAsked: state.settings.picturesAsked || phone.picturesAsked,
-      ),
+      settings: state.settings
+          .keepingEarned(phone)
+          .copyWith(
+            clear: hasLook ? null : phone.clear,
+            picturesOfferDismissed:
+                state.settings.picturesOfferDismissed ||
+                phone.picturesOfferDismissed,
+          ),
       loaded: state.loaded,
       unknown: state.unknown,
     );

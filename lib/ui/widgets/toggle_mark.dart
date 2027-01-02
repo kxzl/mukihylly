@@ -13,28 +13,123 @@ import '../motion/motion_specs.dart';
 import '../motion/sticky_note_toast.dart';
 import '../pencil/pencil.dart';
 
-/// The last entry a mark action removed, with its "removed" note.
-typedef _Removed = ({
+/// One change that the Undo slip of lists and menus can take back.
+typedef _Change = ({
   String mugId,
-  CollectionEntry entry,
-  StickyNoteToastHandle note,
+  // What a removal took away, or null for another change.
+  CollectionEntry? removed,
+  // A mug put on the shelf or the wishlist: only the newest is on offer.
+  bool add,
+  // What the slip says when this is its only change.
+  String message,
+  List<String>? joints,
+  StickyTint tint,
+  VoidCallback undo,
+  // Lets go of the photo ([CollectionStore.undoHolds]).
+  VoidCallback release,
 });
 
-final Expando<_Removed> _removed = Expando<_Removed>('removedMark');
+/// The Undo slip and what its one button takes back, oldest first.
+class _Offer {
+  _Offer(this.changes, this.swaps);
+
+  final List<_Change> changes;
+
+  /// [CollectionStore.swapCount] when the slip was pinned: once another
+  /// collection has taken its place, these changes are not for it.
+  final int swaps;
+  late final StickyNoteToastHandle note;
+}
+
+final Expando<_Offer> _offers = Expando<_Offer>('undoOffer');
+
+/// The changes whose slip is still up.
+List<_Change> _offered(CollectionStore store) {
+  final offer = _offers[store];
+  return offer == null || offer.note.isGone || offer.swaps != store.swapCount
+      ? []
+      : [...offer.changes];
+}
+
+/// What is left of [changes] when [mugId] changes again: one change per mug,
+/// the newest.
+List<_Change> _without(List<_Change> changes, String mugId) {
+  for (final c in changes) {
+    if (c.mugId == mugId) c.release();
+  }
+  return [...changes.where((c) => c.mugId != mugId)];
+}
+
+/// Pins the one Undo slip for [changes]. A slip already up is replaced by one
+/// that still offers all it did, so no Undo is lost and no slips pile up.
+void _offer(
+  BuildContext context,
+  CollectionStore store,
+  List<_Change> changes, {
+  String? stamp,
+}) {
+  // What the slip before offered and this one does not is let go of.
+  for (final c in _offers[store]?.changes ?? const <_Change>[]) {
+    if (!changes.contains(c)) c.release();
+  }
+  // Taken out first: the slip replaced below must not let go of its changes.
+  _offers[store] = null;
+  final offer = _Offer(changes, store.swapCount);
+  final one = changes.length == 1 ? changes.single : null;
+  offer.note = StickyNoteToast.show(
+    context,
+    message: one?.message ?? Strings.undoChanges(changes.length),
+    joints: one?.joints,
+    tint: one?.tint ?? StickyTint.lavender,
+    stamp: stamp,
+    hold: MotionSpecs.noteHoldUndo,
+    actionLabel: Strings.undo,
+    keep: true,
+    onAction: () {
+      // Newest first, so each finds its mug as it left it.
+      for (final c in offer.changes.reversed) {
+        if (offer.swaps == store.swapCount) c.undo();
+        c.release();
+      }
+      offer.changes.clear();
+    },
+    onGone: () {
+      if (!identical(_offers[store], offer)) return;
+      _offers[store] = null;
+      for (final c in offer.changes) {
+        c.release();
+      }
+    },
+  );
+  _offers[store] = offer;
+}
 
 /// True, with a note that says why, when the session saves nothing: a mark
-/// would only look kept.
+/// would only look kept. While the mugs are swapped it says to wait.
 bool refuseIfReadOnly(BuildContext context, CollectionStore store) {
   if (!store.readOnly) return false;
-  _problem(context, Strings.collectionLocked(moveFailed: store.moveFailed));
+  if (store.swapping) {
+    StickyNoteToast.show(context, message: Strings.mugsBusy);
+  } else {
+    _problem(
+      context,
+      Strings.collectionLocked(moveFailed: store.moveFailed),
+      about: SlipTopic.restore,
+    );
+  }
   return true;
 }
 
-void _problem(BuildContext context, String message) => StickyNoteToast.show(
+void _problem(
+  BuildContext context,
+  String message, {
+  required SlipTopic about,
+}) => StickyNoteToast.show(
   context,
   message: message,
   tint: StickyTint.heart,
   isError: true,
+  about: about,
 );
 
 /// What the user made on [entry] and would lose with it, a line for each.
@@ -83,29 +178,33 @@ void removeMark(BuildContext context, String mugId) {
 void _removeNow(BuildContext context, CollectionStore store, String mugId) {
   final old = store.value.entryOf(mugId);
   if (old == null) return;
-  // Before the removal, and until the note is gone: the photo stays.
+  // Before the removal, and until the slip is gone: the photo stays.
   final release = store.undoHolds.hold(mugId);
+  final offered = _without(_offered(store), mugId);
   store.unmark(mugId);
   // The same call, before the next frame, so [context] is still mounted.
-  final note = StickyNoteToast.show(
-    context,
-    message: old.mark == Mark.owned
-        ? Strings.toastRemovedOwned
-        : Strings.toastRemovedWishlist,
-    tint: StickyTint.lavender,
-    actionLabel: Strings.undo,
-    onAction: () => store.restore(mugId, old),
-    onGone: release,
-  );
-  _removed[store] = (mugId: mugId, entry: old, note: note);
+  _offer(context, store, [
+    ...offered,
+    (
+      mugId: mugId,
+      removed: old,
+      add: false,
+      message: old.mark == Mark.owned
+          ? Strings.toastRemovedOwned
+          : Strings.toastRemovedWishlist,
+      joints: null,
+      tint: StickyTint.lavender,
+      undo: () => store.restore(mugId, old),
+      release: release,
+    ),
+  ]);
 }
 
 /// The entry that a "removed" note still up could put back on [mugId], or null.
 /// The mug page takes the Undo over from the note with it.
 CollectionEntry? removedByNote(CollectionStore store, String mugId) {
-  final last = _removed[store];
-  if (last == null || last.mugId != mugId || last.note.isGone) return null;
-  return store.value.entryOf(mugId) == null ? last.entry : null;
+  if (store.value.entryOf(mugId) != null) return null;
+  return _offered(store).where((c) => c.mugId == mugId).firstOrNull?.removed;
 }
 
 /// Sets [mark] on the mug, or removes it if the mug already has that mark, and
@@ -139,16 +238,26 @@ void toggleMark(
   // a mug that was on the shelf at the tap, not one removed on purpose.
   final before = store.value.entryOf(mugId);
   final wasOwned = before?.mark == Mark.owned;
-  final last = _removed[store];
-  if (last != null && last.mugId == mugId && !last.note.isGone) {
+  final offered = _offered(store);
+  final mine = offered.where((c) => c.mugId == mugId).firstOrNull;
+  if (mine != null) {
     // Does nothing if the mug has a mark again.
-    store.restore(mugId, last.entry);
-    last.note.dismiss();
+    final removed = mine.removed;
+    if (removed != null) store.restore(mugId, removed);
+    // Marked again, so its change is over. The others stay on offer.
+    final others = _without(offered, mugId);
+    if (others.isEmpty) {
+      final offer = _offers[store]!;
+      offer.changes.clear();
+      offer.note.dismiss();
+    } else {
+      _offer(context, store, others);
+    }
   }
   store.mark(mugId, mark);
   if (store.saveFailed.value) {
     // The mark waits for the next try. Until one works, no note says it is in.
-    _problem(context, Strings.saveFailed);
+    _problem(context, Strings.saveFailed, about: SlipTopic.save);
     return;
   }
   final after = store.value.entryOf(mugId);
@@ -157,8 +266,42 @@ void toggleMark(
       : () {
           if (!identical(store.value.entryOf(mugId), after)) return;
           store.unmark(mugId);
-          if (before != null) store.restore(mugId, before);
+          // A mug marked again while its removal was on offer gets that
+          // entry back: taking the add back must not lose note or photo.
+          final back = before ?? mine?.removed;
+          if (back != null) store.restore(mugId, back);
         };
+  // While an Undo is on offer, a slip that only confirms is printed under it
+  // ([StickyNoteToast.show]), so it has to name its mug.
+  final under = takeBack == null && StickyNoteToast.isKeeping(context)
+      ? CatalogScope.of(context).catalog?.mugs
+            .where((m) => m.id == mugId)
+            .firstOrNull
+            ?.localName
+      : null;
+  void offer(
+    String text,
+    StickyTint tint,
+    VoidCallback back, {
+    bool add = true,
+    List<String>? joints,
+    String? stamp,
+  }) => _offer(context, store, [
+    // A new add takes the place of the one before it, so filling in a series
+    // never piles up into one Undo. Removals and moves stay.
+    ..._without(_offered(store), mugId).where((c) => !(add && c.add)),
+    (
+      mugId: mugId,
+      removed: null,
+      add: add,
+      message: text,
+      joints: joints,
+      tint: tint,
+      undo: back,
+      release: () {},
+    ),
+  ], stamp: stamp);
+
   switch (mark) {
     case Mark.owned:
       // A round number of owned mugs gets a rubber stamp on the slip, once.
@@ -182,38 +325,41 @@ void toggleMark(
         FlipbookFlick.play(context);
       }
       if (!note && due == null) return;
+      final text = under != null
+          ? Strings.toastOwnedName(under)
+          : message ?? Strings.toastOwned;
+      final stamp = due == null ? null : Strings.stampNumber(due);
+      if (takeBack != null) {
+        offer(text, StickyTint.spruce, takeBack, joints: joints, stamp: stamp);
+        return;
+      }
       StickyNoteToast.show(
         context,
-        message: message ?? Strings.toastOwned,
+        message: text,
         joints: joints,
         tint: StickyTint.spruce,
-        stamp: due == null ? null : Strings.stampNumber(due),
-        hold: undo ? MotionSpecs.noteHoldUndo : null,
-        actionLabel: undo ? Strings.undo : null,
-        onAction: takeBack,
+        stamp: stamp,
       );
     case Mark.wishlist when wasOwned && note:
       // The entry keeps everything; marking it owned again is the whole Undo.
-      StickyNoteToast.show(
-        context,
-        message: Strings.movedToWishlist,
-        tint: StickyTint.lavender,
-        actionLabel: Strings.undo,
-        onAction: () {
-          if (store.value.markOf(mugId) == Mark.wishlist) {
-            store.mark(mugId, Mark.owned);
-          }
-        },
-      );
+      offer(Strings.movedToWishlist, StickyTint.lavender, () {
+        if (store.value.markOf(mugId) == Mark.wishlist) {
+          store.mark(mugId, Mark.owned);
+        }
+      }, add: false);
     case Mark.wishlist:
       // On the mug page "I have this mug" takes it back.
       if (!note) return;
+      if (takeBack != null) {
+        offer(Strings.toastWishlist, StickyTint.heart, takeBack);
+        return;
+      }
       StickyNoteToast.show(
         context,
-        message: Strings.toastWishlist,
+        message: under != null
+            ? Strings.toastWishlistName(under)
+            : Strings.toastWishlist,
         tint: StickyTint.heart,
-        actionLabel: undo ? Strings.undo : null,
-        onAction: takeBack,
       );
   }
 }

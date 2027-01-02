@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import '../../config.dart';
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../data/cutout_note.dart';
@@ -30,6 +29,7 @@ import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
+import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion_specs.dart';
@@ -1209,7 +1209,11 @@ class _ScanScreenState extends State<ScanScreen>
     }
     if (adder.store.readOnly) {
       // Nothing is saved in this session: an add would only look kept.
-      _say(Strings.collectionLocked(moveFailed: adder.store.moveFailed));
+      _say(
+        adder.store.swapping
+            ? Strings.mugsBusy
+            : Strings.collectionLocked(moveFailed: adder.store.moveFailed),
+      );
       return;
     }
     if (adder.owns(mug.id)) {
@@ -1286,8 +1290,12 @@ class _ScanScreenState extends State<ScanScreen>
     if (!mounted || _undone.contains(added)) return;
     if (_adder!.store.value.entryOf(added.mugId)?.photo != null) return;
     _photoLost = true;
+    final mug = CatalogScope.of(context).catalog?.mugs
+        .where((m) => m.id == added.mugId)
+        .firstOrNull;
     _say(
-      AppConfig.catalogPictures
+      // Only a picture that is on the phone is there instead.
+      mug != null && mugSourceOf(context, mug).image != null
           ? Strings.scanOwnPhotoFailed
           : Strings.scanOwnPhotoFailedNoPicture,
     );

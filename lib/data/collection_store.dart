@@ -103,6 +103,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   final Set<String> _unsolved = {};
   bool _readOnly = false;
   bool _moveFailed = false;
+  bool _swapping = false;
   Future<void> _writing = Future.value();
 
   /// Counts the changes a person made to the collection (marks, copies,
@@ -136,9 +137,17 @@ class CollectionStore extends ValueNotifier<CollectionState> {
   /// photo is replaced. The next start tries again.
   bool get readOnly => _readOnly;
 
+  /// True for the moment another collection takes the place of this one. The
+  /// session is [readOnly] then, but nothing is wrong: wait.
+  bool get swapping => _swapping;
+
+  /// True when the session stays [readOnly] until the next start. What a page
+  /// says about that it asks here, so a swap is never called a failure.
+  bool get staysReadOnly => readOnly && !swapping;
+
   /// True when the saved mugs could not be read this session, so which mugs
   /// the user has is not known: no page may say that one is missing.
-  bool get marksUnknown => readOnly && !moveFailed;
+  bool get marksUnknown => staysReadOnly && !moveFailed;
 
   /// The mugs with an Undo on offer: their photo files stay.
   final UndoHolds undoHolds = UndoHolds();
@@ -625,7 +634,7 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         if (_readOnly) {
           throw const FileSystemException('A restore is not finished');
         }
-        _readOnly = true;
+        _readOnly = _swapping = true;
         final old = value;
         final at = _now();
         final CollectionState next;
@@ -651,15 +660,19 @@ class CollectionStore extends ValueNotifier<CollectionState> {
         } catch (_) {
           // Nothing changed: the session goes on, with any change not saved
           // yet.
-          _readOnly = false;
+          _readOnly = _swapping = false;
           if (_dirty) unawaited(flush());
+          // A page drawn meanwhile may have taken the session for locked.
+          if (!_disposed) notifyListeners();
           rethrow;
         }
         if (!finished) {
           _moveFailed = true;
+          _swapping = false;
+          if (!_disposed) notifyListeners();
           throw const FileSystemException('The restore is not finished');
         }
-        _readOnly = false;
+        _readOnly = _swapping = false;
         _published(next);
         return SetAsideCollection(
           to,

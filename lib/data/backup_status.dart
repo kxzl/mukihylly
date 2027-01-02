@@ -28,7 +28,11 @@ enum CopyProblem {
 class BackupStatus extends ChangeNotifier {
   /// [file] is the state file, or null for a status that is not saved (tests,
   /// preview).
-  BackupStatus({this.file, DateTime Function()? now})
+  BackupStatus({
+    this.file,
+    DateTime Function()? now,
+    this.saveDelay = const Duration(milliseconds: 500),
+  })
     : _now = now ?? DateTime.now;
 
   /// The file name, next to `user_data.json`.
@@ -37,6 +41,11 @@ class BackupStatus extends ChangeNotifier {
   /// The state file, or null when the status is not saved.
   final File? file;
   final DateTime Function() _now;
+
+  /// How long a counted change waits to be written, so typing is not a write
+  /// per key. The wait is not started anew by later changes.
+  final Duration saveDelay;
+  Timer? _timer;
 
   DateTime? _lastFileAt;
   DateTime? _lastCopyAt;
@@ -162,6 +171,13 @@ class BackupStatus extends ChangeNotifier {
     _failingSince = time('failingSince');
     _copyWarnedAt = time('copyWarnedAt');
     _unreadNotice = _unreadNotice || json['unreadNotice'] == true;
+    // Without a folder no try is pending: an error an earlier version saved for
+    // a failed pick would stay for ever.
+    if (_folder == null) {
+      _problem = null;
+      _failingSince = null;
+      _lastTryAt = null;
+    }
   }
 
   /// Starts counting the changes in [store]. Call once, after the store has
@@ -184,20 +200,33 @@ class BackupStatus extends ChangeNotifier {
     _uncopied += delta;
     _dirty = true;
     notifyListeners();
+    // Written soon: the app may die in front, before it is ever paused.
+    if (file != null) {
+      _timer ??= Timer(saveDelay, () {
+        _timer = null;
+        unawaited(save());
+      });
+    }
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _store?.removeListener(_onStore);
     super.dispose();
   }
 
   // Events.
 
-  /// A backup file was shared.
-  void noteFileMade() {
+  /// A backup file was shared or saved. [covered] is the count when the file
+  /// took its document: changes made after that stay counted. [since], for a
+  /// file whose document is older than this start knows, is the number of
+  /// changes made meanwhile: no more than those stay counted.
+  void noteFileMade({int? covered, int? since}) {
     _lastFileAt = _now();
-    _unsaved = 0;
+    _unsaved = since != null
+        ? min(_unsaved, since)
+        : max(0, _unsaved - (covered ?? _unsaved));
     _change();
   }
 

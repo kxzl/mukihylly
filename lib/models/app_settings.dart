@@ -183,6 +183,19 @@ class AppSettings {
   /// once; "Not now" leaves the offers on the pages.
   final bool picturesAsked;
 
+  /// These settings, from a copy or from kept mugs that may be older, with
+  /// what [phone] has earned and been asked kept: an unlocked scene stays
+  /// unlocked, and the rating and the mug pictures are asked about once per
+  /// install. "No thanks" to the pictures is not here: Undo gives that back as
+  /// it was, for it may have come from the copy.
+  AppSettings keepingEarned(AppSettings phone) => copyWith(
+    unlockedScenes: {...unlockedScenes, ...phone.unlockedScenes}.toList(),
+    treatUnlocked: treatUnlocked || phone.treatUnlocked,
+    treatMessageShown: treatMessageShown || phone.treatMessageShown,
+    reviewAsked: reviewAsked || phone.reviewAsked,
+    picturesAsked: picturesAsked || phone.picturesAsked,
+  );
+
   AppSettings copyWith({
     ThemeSetting? theme,
     MotionSetting? motion,

@@ -4,6 +4,15 @@ What is new in each version of Mukihylly.
 
 This file is made from `tools/release/notes/` by `python3 tools/release/changelog.py`. Do not edit it by hand.
 
+## 0.2.5
+
+- The app reads pictures in a new way. This may help if it has frozen on your phone.
+- Share your photo of a mug with friends, from the page of the mug.
+- In Find, the list stays still when you add a mug.
+- The camera and the buttons fit better with large text, and with the phone on its side.
+- Safer copies: clearer messages when you save your mugs or bring them back.
+- We no longer show rough values. The prices you wrote are still there.
+
 ## 0.2.4
 
 - The app asks once if you want the mug pictures.

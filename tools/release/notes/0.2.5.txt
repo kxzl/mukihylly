@@ -1,0 +1,16 @@
+<en-US>
+• The app reads pictures in a new way. This may help if it has frozen on your phone.
+• Share your photo of a mug with friends, from the page of the mug.
+• In Find, the list stays still when you add a mug.
+• The camera and the buttons fit better with large text, and with the phone on its side.
+• Safer copies: clearer messages when you save your mugs or bring them back.
+• We no longer show rough values. The prices you wrote are still there.
+</en-US>
+<no-NO>
+• Appen leser bilder på en ny måte. Det kan hjelpe hvis den har frosset på telefonen din.
+• Del bildet ditt av et krus med venner, fra siden til kruset.
+• I Finn et krus står listen stille når du legger til et krus.
+• Kameraet og knappene passer bedre med stor tekst, og når telefonen ligger på siden.
+• Tryggere kopier: tydeligere beskjeder når du lagrer krusene eller henter dem tilbake.
+• Vi viser ikke lenger omtrentlige verdier. Prisene du har skrevet inn, er der fortsatt.
+</no-NO>

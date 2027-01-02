@@ -99,7 +99,11 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: theme == ThemeSetting.dark ? AppTheme.dark : AppTheme.light,
-            home: CaptureScreen(gateway: FakeCameraGateway()),
+            home: CaptureScreen(
+              gateway: FakeCameraGateway(),
+              openingText: Strings.captureOpening,
+              hintText: Strings.captureHint,
+            ),
           ),
         );
         await tester.pumpAndSettle();

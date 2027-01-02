@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../data/photo_decode.dart';
 import '../../logic/mask_rings.dart';
 import '../../logic/rgba_image.dart';
 import '../../theme/app_theme.dart';
@@ -226,8 +227,10 @@ class OutlineScrollWatch extends StatelessWidget {
 /// Vulkan forbids and which has frozen phones
 /// (https://github.com/flutter/flutter/issues/186573). A quick scroll over
 /// Overview asked for over a hundred reads between its frames. This makes the
-/// overlap rare, not impossible. It can go once the app is on a Flutter with
-/// that fix.
+/// overlap rare, not impossible. On Android the phone decodes the picture
+/// instead ([pixelsByPhone]), so nothing is read back; before Android 9, where
+/// it cannot, Flutter draws without Vulkan. The queue can go once the app is on
+/// a Flutter with that fix.
 ///
 /// A read starts when the last [_step] had no frame, none is asked for,
 /// nothing ticks, no other picture is loading, and no list scrolls. The next
@@ -403,10 +406,34 @@ abstract final class _OutlineQueue {
       ..forced = forced
       ..steps = 0;
     _active = read;
-    final (image, large) = read.key;
-    final pixels = large
+    final side = read.key.$2
         ? _PictureRingsBuilderState._pixelsLarge
         : _PictureRingsBuilderState._pixels;
+    unawaited(_read(read, side));
+  }
+
+  /// Android decodes the picture: the graphics chip has no part in it. Elsewhere
+  /// the engine does.
+  static Future<void> _read(_OutlineRead read, int side) async {
+    read.reading = true;
+    PictureRings? found;
+    try {
+      final pixels = await pixelsByPhone(read.key.$1, maxSide: side);
+      if (pixels == null) {
+        read.reading = false;
+        if (read.widgets.isNotEmpty) return _byEngine(read, side);
+      } else {
+        found = maskRings(pixels.pixels, pixels.width, pixels.height);
+      }
+    } catch (_) {
+      // A picture that cannot be read: `failed`.
+    }
+    _end(read, found);
+  }
+
+  /// The engine decodes the picture and reads it back from the graphics chip.
+  static void _byEngine(_OutlineRead read, int pixels) {
+    final image = read.key.$1;
     read.listen(
       ResizeImage(
         image,

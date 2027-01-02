@@ -25,7 +25,7 @@ class TreatStore {
   bool _started = false;
 
   /// The titles of the treat scenes, for the unlock message.
-  String get sceneTitles => treatScenes.map((s) => s.title).join(', ');
+  String get sceneTitles => treatScenes.map((s) => s.name).join(', ');
 
   /// The progress right now.
   TreatProgress get progress => treatProgress(

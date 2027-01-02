@@ -92,6 +92,14 @@ void main() {
       );
     });
 
+    test('a note is counted as the field counts it, an emoji as one', () {
+      // 950 characters, about 1100 UTF-16 units: the field accepts it all.
+      final note = '${'x' * 800}${'\u{1F600}' * 150}';
+      expect(CollectionEntry.clipNote(note), note);
+      expect(CollectionEntry.clipNote('\u{1F600}' * 1001), '\u{1F600}' * 1000);
+      expect(_read({'mark': 'owned', 'note': note})!.note, note);
+    });
+
     test('withoutNote clears only the note', () {
       final e = CollectionEntry(
         mark: Mark.owned,

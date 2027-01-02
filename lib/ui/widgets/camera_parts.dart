@@ -206,12 +206,14 @@ class CameraOpening extends StatelessWidget {
         Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xl),
-            child: PrintedPanel(
-              padding: const EdgeInsets.all(AppSpacing.l),
-              child: Text(
-                words ?? Strings.captureOpening,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
+            child: ScrollsIfTall(
+              child: PrintedPanel(
+                padding: const EdgeInsets.all(AppSpacing.l),
+                child: Text(
+                  words ?? Strings.captureOpening,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
               ),
             ),
           ),

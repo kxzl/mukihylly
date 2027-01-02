@@ -233,7 +233,9 @@ Made by the owner on 2026-12-03 unless noted.
   now".
 - **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
-  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  have it" and "I want it" and an Undo that stays until the page is left. No slip is pinned for it, so nothing lies on
+  the Undo (the round-number stamp still comes). The keyboard's search key brings the first mug found into view with its
+  buttons. No match shows close names and ways on. It is
   opened from the shelf and from Missing, which has no search field of its own.
 - **The page of a series** (owner, 2026-12-22): every mug of one series on shelves, by year, in a place that never
   changes. A mug the user has stands in full colour with the tick; a missing one is a pale picture in a dashed line, in
@@ -319,7 +321,9 @@ Made by the owner on 2026-12-03 unless noted.
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
-  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it.
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. No message
+  or button lies on the outline: where they would (large text, a screen lying down) it moves up or to the left and gets
+  smaller, and a long message scrolls. While the camera opens there is one message.
   **List first (owner, 2026-12-30: "it is much more simple and convenient to just give a suggestion list of 3 mugs
   every time for user to choose").** The live view answers with one thing: a strip of the three likeliest catalog mugs,
   best first, above the controls (near twins both show), each with its year, and "You have it" on an owned one. One tap adds the mug with
@@ -377,8 +381,9 @@ Made by the owner on 2026-12-03 unless noted.
   `tools/push_frames.sh`).
   The release build cuts the mug out of the live look with ML Kit before it matches (`--dart-define=MUKI_LIVE_SEG=true`,
   set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
-  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
-  is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
+  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same note
+  ("Google Play is fetching a part of the camera", with "Find by name") while Google Play still downloads the cut-out
+  module, which it starts when the app is installed. This is not the camera's own download that Settings calls ready.
   **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
   and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
   the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug
@@ -607,8 +612,21 @@ my wishlist". An owned mug has no large button. "How many" shows all copies (`du
 "Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
 with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
 note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
-wishlist also offers Undo. A mug page that opens takes away a note with a button, so it never covers the page's
-buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+wishlist also offers Undo. There is one such note at a time. A further removal or move joins it ("Undo takes back 2
+changes."), the one button takes back all of them, and the 10 s start again; of one mug only the newest change is
+kept. A mug put on the shelf or the wishlist with an Undo joins too, but takes the place of the one added before it,
+so a series filled in never piles up. A note without a button does not take the note's place: its words are printed
+under the note's own (a mark names its mug, "Not saved" comes with the Undo still there, a round number is stamped on
+it). An error printed there is not lost with the note: when the Undo is used or a mug page opens, it is shown on a
+note of its own, and under the next note once. What works after all takes the errors about it away: a copy, the
+automatic copy, mugs brought back, a save (`SlipTopic`). The newest error shows, and "Not saved"; a note is never higher
+than half the screen, and what does not fit scrolls. The note is out of sight while a question is open. Bringing mugs
+back lays "Getting your mugs..." over the page until they are in place: nothing can be marked or undone meanwhile, and the
+page cannot be left. Its Undo ends when its time is out, when a mug page opens,
+when a note with another button takes its place, when another collection is swapped in, or when that broke off half way. A "Try again" button
+never takes it: that note is printed under it without the button. A mug page
+that opens takes away a note with a button, so it never covers the page's buttons; the "removed" note of that same mug
+turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
 (`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
 counts.
 

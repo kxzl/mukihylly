@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -183,6 +184,119 @@ Map<String, CollectionEntry> richEntries() => {
 };
 
 void main() {
+  group('the phone keeps', () {
+    late Directory root;
+    setUp(() => root = Directory.systemTemp.createTempSync('backup_keeps'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    test('a change made while a copy is written as not covered by it', () async {
+      final phone = Phone(root);
+      final status = BackupStatus()..watch(phone.store);
+      addTearDown(status.dispose);
+      final entered = Completer<void>();
+      final written = Completer<bool>();
+      final service = BackupService(
+        store: phone.store,
+        documents: () async => phone.documents,
+        temp: () async => phone.temp,
+        status: status,
+        saveFile: (_) {
+          entered.complete();
+          return written.future;
+        },
+      );
+      phone.store.mark('a', Mark.owned);
+
+      final saving = service.exportAndSave();
+      await entered.future;
+      phone.store.mark('b', Mark.owned);
+      written.complete(true);
+
+      expect(await saving, isTrue);
+      expect(status.unsaved, 1);
+      expect(status.lastFileAt, isNotNull);
+    });
+
+    void earn(CollectionStore store) => store.updateSettings(
+      (s) => s.copyWith(
+        treatUnlocked: true,
+        unlockedScenes: ['treat-scene'],
+        treatMessageShown: true,
+        reviewAsked: true,
+        picturesAsked: true,
+      ),
+    );
+
+    void expectEarned(CollectionStore store) {
+      final s = store.value.settings;
+      expect(s.treatUnlocked, isTrue);
+      expect(s.unlockedScenes, contains('treat-scene'));
+      expect(s.treatMessageShown, isTrue);
+      expect(s.reviewAsked, isTrue);
+      expect(s.picturesAsked, isTrue);
+    }
+
+    test('the answer about the pictures and what was unlocked, both', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final kept = File('${root.path}/old.mkh')
+        ..writeAsBytesSync(copy.readAsBytesSync());
+      earn(phone.store);
+      phone.store.updateSettings(
+        (s) => s.copyWith(picturesOfferDismissed: true),
+      );
+
+      await phone.service.apply(await phone.service.inspect(kept));
+
+      expectEarned(phone.store);
+      expect(phone.store.value.settings.picturesOfferDismissed, isTrue);
+    });
+
+    test('what was unlocked, when an older copy is brought back', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final kept = File('${root.path}/old.mkh')..writeAsBytesSync(
+        copy.readAsBytesSync(),
+      );
+      earn(phone.store);
+
+      await phone.service.apply(await phone.service.inspect(kept));
+
+      expectEarned(phone.store);
+      await phone.store.flush();
+      final again = CollectionStore(
+        file: CollectionFile(() async => phone.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expectEarned(again);
+    });
+
+    test('what was unlocked, when the mugs from before come back', () async {
+      final phone = Phone(root);
+      phone.store.mark('a', Mark.owned);
+      final copy = await phone.service.export();
+      final replaced = await phone.service.apply(
+        await phone.service.inspect(copy),
+      );
+      earn(phone.store);
+
+      await phone.service.restoreSetAside(replaced);
+
+      expectEarned(phone.store);
+      // On disk at once: the store's own save would wait.
+      final again = CollectionStore(
+        file: CollectionFile(() async => phone.documents),
+      );
+      addTearDown(again.dispose);
+      await again.load();
+      expectEarned(again);
+    });
+
+  });
+
   late Directory root;
   late List<Phone> phones;
 

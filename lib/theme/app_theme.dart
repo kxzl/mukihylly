@@ -1626,6 +1626,14 @@ abstract final class BookTokens {
   /// for the header ([BookPage]).
   static const double lowWindow = 320;
 
+  /// A screen on its side under this height (a phone) is low: the tabbed
+  /// pages show the scene in the header band only, and the ribbon is short.
+  static const double lowScreen = 500;
+
+  /// Whether a window of [size] is a low screen ([lowScreen]).
+  static bool isLow(Size size) =>
+      size.width > size.height && size.height < lowScreen;
+
   /// From this page width on (an unfolded phone, a tablet) the scene stands
   /// without its front strip, which would hide the rest of it.
   static const double wideFrom = 600;

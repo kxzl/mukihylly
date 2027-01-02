@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../config.dart';
 import '../../data/scene_art_source.dart';
 import '../../l10n/l10n.dart';
 import '../../logic/parse_amount.dart';
@@ -16,9 +15,9 @@ import '../../models/mug.dart';
 import '../../models/owned_since.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
+import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
-import '../catalog_images_scope.dart';
 import '../collection_scope.dart';
 import '../book/book.dart';
 import '../motion/motion.dart';
@@ -67,7 +66,9 @@ class MugDetailScreen extends StatefulWidget {
 }
 
 /// What a removal on this page took away, with the hold that keeps its photo.
-typedef _Undo = ({CollectionEntry entry, VoidCallback release});
+/// [swaps] is [CollectionStore.swapCount] then: once another collection has
+/// taken its place, the entry is not for it.
+typedef _Undo = ({CollectionEntry entry, VoidCallback release, int swaps});
 
 class _MugDetailScreenState extends State<MugDetailScreen> {
   /// The removal that can still be taken back, or null. It lives as long as
@@ -91,7 +92,13 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     if (entry != null) {
       // Before the note lets go, so the photo is never without a holder.
       final release = store.undoHolds.hold(mugId);
-      setState(() => _undo = (entry: entry, release: release));
+      setState(
+        () => _undo = (
+          entry: entry,
+          release: release,
+          swaps: store.swapCount,
+        ),
+      );
     }
     StickyNoteToast.dismissAction(context);
   }
@@ -125,14 +132,18 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
     _forget();
     // Before the removal, so the photo is never without a holder.
     final release = store.undoHolds.hold(mugId);
-    setState(() => _undo = (entry: old, release: release));
+    setState(
+      () =>
+          _undo = (entry: old, release: release, swaps: store.swapCount),
+    );
     store.unmark(mugId);
   }
 
   void _restore() {
     final undo = _undo;
     if (undo == null) return;
-    CollectionScope.storeOf(context).restore(mugId, undo.entry);
+    final store = CollectionScope.storeOf(context);
+    if (undo.swaps == store.swapCount) store.restore(mugId, undo.entry);
     setState(_forget);
   }
 
@@ -210,6 +221,7 @@ class _MugDetailScreenState extends State<MugDetailScreen> {
               mug: mug,
               mugOnFloor: large,
               removed: _undo?.entry,
+              removedSwaps: _undo?.swaps,
               onHave: () => _mark(Mark.owned),
               onWish: () => _mark(Mark.wishlist),
               onRemove: _remove,
@@ -457,6 +469,7 @@ class _MugFloor extends StatelessWidget {
     required this.mug,
     required this.mugOnFloor,
     required this.removed,
+    required this.removedSwaps,
     required this.onHave,
     required this.onWish,
     required this.onRemove,
@@ -470,6 +483,7 @@ class _MugFloor extends StatelessWidget {
 
   /// The entry a removal on this page took away, while Undo is on offer.
   final CollectionEntry? removed;
+  final int? removedSwaps;
   final VoidCallback onHave;
   final VoidCallback onWish;
   final VoidCallback onRemove;
@@ -482,7 +496,8 @@ class _MugFloor extends StatelessWidget {
     final entry = collection.entryOf(mug.id);
     final owned = entry?.mark == Mark.owned;
     final wished = entry?.mark == Mark.wishlist;
-    final removed = entry == null ? this.removed : null;
+    final swapped = removedSwaps != CollectionScope.storeOf(context).swapCount;
+    final removed = entry == null && !swapped ? this.removed : null;
     final currency = collection.settings.currency;
     final year = mug.year;
     final series = mug.localSeries;
@@ -631,7 +646,7 @@ class _MugFloor extends StatelessWidget {
         if (entry?.photo != null && owned && CaptureScope.of(context) != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.m),
-            child: _RemovePhoto(mugId: mug.id),
+            child: _RemovePhoto(mug: mug),
           ),
         if (guide != null)
           Padding(
@@ -1151,18 +1166,20 @@ class _PhotoButtonsState extends State<_PhotoButtons> {
 
 /// "Remove my photo", low on the page, with a confirm.
 class _RemovePhoto extends StatelessWidget {
-  const _RemovePhoto({required this.mugId});
+  const _RemovePhoto({required this.mug});
 
-  final String mugId;
+  final Mug mug;
 
   Future<void> _remove(BuildContext context) async {
+    final mugId = mug.id;
     final store = CollectionScope.storeOf(context);
     if (refuseIfReadOnly(context, store)) return;
     final photos = CaptureScope.of(context)?.photos;
     final confirmed = await showPencilConfirm(
       context,
       title: Strings.photoRemoveTitle,
-      message: AppConfig.catalogPictures
+      // Only a picture that is on the phone can come back.
+      message: mugSourceOf(context, mug).image != null
           ? Strings.photoRemoveBody
           : Strings.photoRemoveBodyAlone,
       confirmLabel: Strings.photoRemoveConfirm,
@@ -1170,18 +1187,33 @@ class _RemovePhoto extends StatelessWidget {
       loses: true,
     );
     if (!confirmed) return;
+    final swaps = store.swapCount;
     store.clearPhoto(mugId);
     // The file goes only once the saved collection no longer points at it: a
-    // kill in between must not leave a link to a deleted file. If the save
-    // fails the file stays (it is removed with the mark, or by a later
-    // removal).
-    if (await store.flushChecked()) {
-      await photos?.delete(
-        mugId,
-        safe: () =>
-            !store.readOnly && store.value.entryOf(mugId)?.photo == null,
-      );
+    // kill in between must not leave a link to a deleted file.
+    Future<void> delete() async => photos?.delete(
+      mugId,
+      // An Undo on offer may bring back an entry that has a photo.
+      // After a swap the file is the new collection's.
+      safe: () =>
+          store.swapCount == swaps &&
+          !store.readOnly &&
+          !store.undoHolds.holds(mugId) &&
+          store.value.entryOf(mugId)?.photo == null,
+    );
+    final settled = await store.flushChecked();
+    // A failed save or an Undo on offer keeps the file for now, also when this
+    // page is gone by then: nothing else would ever delete it.
+    void later() {
+      if (store.saveFailed.value || store.undoHolds.holds(mugId)) return;
+      store.saveFailed.removeListener(later);
+      store.undoHolds.removeListener(later);
+      delete();
     }
+
+    store.saveFailed.addListener(later);
+    store.undoHolds.addListener(later);
+    if (settled) later();
   }
 
   @override
@@ -1472,9 +1504,9 @@ class _ValueField extends StatefulWidget {
 }
 
 class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
-  /// The currency of this field, fixed while it is on screen, so clearing the
-  /// text and typing again does not change the currency under the user.
-  late final String _currency = widget.stored == null
+  /// The currency of this field, fixed while the user works in it, so clearing
+  /// the text and typing again does not change the currency under them.
+  late String _currency = widget.stored == null
       ? widget.displayCurrency.code
       : widget.storedCurrency;
 
@@ -1497,6 +1529,25 @@ class _ValueFieldState extends State<_ValueField> with _SaysSaved<_ValueField> {
   static String _plain(num v) {
     if (v == v.roundToDouble()) return '${v.round()}';
     return L10n.language == 'en' ? '$v' : '$v'.replaceFirst('.', ',');
+  }
+
+  /// A value stored by another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_ValueField old) {
+    super.didUpdateWidget(old);
+    final stored = widget.stored;
+    if (stored == old.stored && widget.storedCurrency == old.storedCurrency) {
+      return;
+    }
+    final currency = stored == null
+        ? widget.displayCurrency.code
+        : widget.storedCurrency;
+    // The user's own typing here: the text and the cursor stay.
+    if (stored == _amount && (stored == null || currency == _currency)) return;
+    _amount = stored;
+    _currency = currency;
+    _controller.text = stored == null ? '' : _plain(stored);
   }
 
   @override
@@ -1565,7 +1616,7 @@ class _NoteField extends StatefulWidget {
 
   final String mugId;
 
-  /// The stored note, read once when the field appears.
+  /// The stored note.
   final String? stored;
 
   @override
@@ -1576,6 +1627,17 @@ class _NoteFieldState extends State<_NoteField> with _SaysSaved<_NoteField> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.stored ?? '',
   );
+
+  /// A note written on another page of this mug replaces what the field shows,
+  /// or the next keystroke would write the old one over it.
+  @override
+  void didUpdateWidget(_NoteField old) {
+    super.didUpdateWidget(old);
+    if (widget.stored != old.stored &&
+        widget.stored != CollectionEntry.clipNote(_controller.text)) {
+      _controller.text = widget.stored ?? '';
+    }
+  }
 
   @override
   void dispose() {

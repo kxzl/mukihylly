@@ -542,7 +542,10 @@ class _BookPageState extends State<BookPage>
         // The crease stays where it was with the header there, so the print
         // under it does not move on the screen.
         final rest = padding.top + _headerHeight + BookTokens.headerBandGap;
-        final crease = large || widget.compact
+        // A phone on its side has no height for the picture over the tabs. A
+        // page without them (a mug) keeps its stage.
+        final short = widget.tabs != null && BookTokens.isLow(size);
+        final crease = large || short || widget.compact
             ? rest
             : math.max(rest, widget.crease.fraction * size.height);
         _crease = crease;

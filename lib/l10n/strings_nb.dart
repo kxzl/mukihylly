@@ -390,6 +390,8 @@ const Map<String, String> stringsNb = {
       'Nye bakgrunner er klare: {title}. Du finner dem i Innstillinger.',
   'captureOpening': 'Starter kameraet. Bildet blir på telefonen din.',
   'captureHint': 'Vend motivet mot kameraet, med hanken til høyre.',
+  'zoomTimes': '{times}x',
+  'zoomSpoken': 'Zoom {times}',
   'captureShutter': 'Ta bilde',
   'captureClose': 'Lukk',
   'capturePermissionDenied': 'Kameraet er slått av for denne appen. Slå det på i telefonens innstillinger for å ta bilde.',

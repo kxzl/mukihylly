@@ -43,6 +43,8 @@ class _HostState extends State<_Host> {
               final value = await Navigator.of(context).push<String>(
                 MaterialPageRoute(
                   builder: (_) => CaptureScreen(
+                    openingText: Strings.captureOpening,
+                    hintText: Strings.captureHint,
                     gateway: widget.gateway,
                     diagnostics: widget.diagnostics,
                     pickPhoto: widget.pickPhoto,
@@ -271,7 +273,11 @@ void main() {
     unawaited(
       nav.currentState!.push(
         MaterialPageRoute<String>(
-          builder: (_) => CaptureScreen(gateway: camera),
+          builder: (_) => CaptureScreen(
+            gateway: camera,
+            openingText: Strings.captureOpening,
+            hintText: Strings.captureHint,
+          ),
         ),
       ),
     );
@@ -573,7 +579,11 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: CaptureScreen(gateway: camera),
+        home: CaptureScreen(
+          gateway: camera,
+          openingText: Strings.captureOpening,
+          hintText: Strings.captureHint,
+        ),
       ),
     );
     await tester.pump();
@@ -584,6 +594,128 @@ void main() {
     camera.finish();
     await tester.pumpAndSettle();
     expect(shutter, findsOneWidget);
+  });
+
+  _ownWordsTests();
+}
+
+/// The screen of a page that sends the photo, with its own words.
+Widget _sendPage(CameraGateway camera) => MaterialApp(
+  theme: AppTheme.light,
+  home: CaptureScreen(
+    gateway: camera,
+    openingText: 'Starting the camera.',
+    hintText: 'Fill the outline.',
+    zoomChoice: true,
+  ),
+);
+
+final Finder _once = find.byKey(const ValueKey('capture-zoom-0'));
+final Finder _twice = find.byKey(const ValueKey('capture-zoom-1'));
+
+void _ownWordsTests() {
+  testWidgets('a page with its own words never says that the photo stays on '
+      'the phone', (tester) async {
+    const promise = 'stays on your phone';
+    expect(Strings.captureOpening, contains(promise));
+    final stays = find.textContaining(promise);
+    final camera = _SlowGateway();
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pump();
+    expect(find.text('Starting the camera.'), findsOneWidget);
+    expect(stays, findsNothing);
+
+    camera.finish();
+    await tester.pumpAndSettle();
+    expect(find.text('Fill the outline.'), findsOneWidget);
+    expect(find.text(Strings.captureHint), findsNothing);
+    expect(stays, findsNothing);
+  });
+
+  testWidgets('1x and 2x zoom the camera, and the one in use is chosen', (
+    tester,
+  ) async {
+    final camera = FakeCameraGateway(maxZoom: 8)..zoom = 2;
+    await tester.pumpWidget(_sendPage(camera));
+    await tester.pumpAndSettle();
+    bool chosen(Finder f) => tester
+        .widget<PencilChip>(
+          find.descendant(of: f, matching: find.byType(PencilChip)),
+        )
+        .selected;
+    expect(find.text('1x'), findsOneWidget);
+    expect(find.text('2x'), findsOneWidget);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+
+    await tester.tap(_once);
+    await tester.pumpAndSettle();
+    expect((chosen(_once), chosen(_twice)), (true, false));
+    await tester.tap(_twice);
+    await tester.pumpAndSettle();
+    expect(camera.zooms, [1, 2]);
+    expect((chosen(_once), chosen(_twice)), (false, true));
+  });
+
+  testWidgets('a screen reader hears the word zoom, and which is in use', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)..zoom = 2));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(_twice),
+      matchesSemantics(
+        label: 'Zoom 2x',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('a camera that stops short of 2x offers what it has', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 1.5)));
+    await tester.pumpAndSettle();
+    expect(find.text('1.5x'), findsOneWidget);
+  });
+
+  testWidgets('no zoom buttons on a camera that cannot zoom', (tester) async {
+    await tester.pumpWidget(_sendPage(FakeCameraGateway()));
+    await tester.pumpAndSettle();
+    expect(find.byType(PencilChip), findsNothing);
+    expect(shutter, findsOneWidget);
+  });
+
+  testWidgets('My photo has no zoom buttons', (tester) async {
+    await openScreen(tester, FakeCameraGateway(maxZoom: 8));
+    expect(find.byType(PencilChip), findsNothing);
+  });
+
+  testWidgets('large text: the zoom buttons lie clear of the rest', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(_sendPage(FakeCameraGateway(maxZoom: 8)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final zoom = tester.getRect(_twice);
+    expect(zoom.overlaps(tester.getRect(shutter)), isFalse);
+    expect(
+      zoom.overlaps(tester.getRect(find.text('Fill the outline.'))),
+      isFalse,
+    );
+    expect(tester.getRect(shutter).bottom, lessThanOrEqualTo(640));
   });
 }
 

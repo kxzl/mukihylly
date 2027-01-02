@@ -1154,25 +1154,40 @@ abstract final class Strings {
   static String get sceneMeadowDay => _t('sceneMeadowDay', 'Meadow Day');
   static String get sceneSeaRocks => _t('sceneSeaRocks', 'Sea Rocks');
   static String get sceneSpruceWood => _t('sceneSpruceWood', 'Spruce Wood');
-  static String get sceneHarbourMorning => _t('sceneHarbourMorning', 'Harbour Morning');
+  static String get sceneHarbourMorning =>
+      _t('sceneHarbourMorning', 'Harbour Morning');
   static String get sceneSnowyYard => _t('sceneSnowyYard', 'Snowy Yard');
-  static String get sceneKitchenTable => _t('sceneKitchenTable', 'Kitchen Table');
-  static String get sceneNorthernLights => _t('sceneNorthernLights', 'Northern Lights');
-  static String get sceneStarryVerandah => _t('sceneStarryVerandah', 'Starry Verandah');
-  static String get sceneMidsummerNight => _t('sceneMidsummerNight', 'Midsummer Night');
-  static String get sceneBonfireShore => _t('sceneBonfireShore', 'Bonfire Shore');
-  static String get sceneMidsummerMeadow => _t('sceneMidsummerMeadow', 'Midsummer Meadow');
+  static String get sceneKitchenTable =>
+      _t('sceneKitchenTable', 'Kitchen Table');
+  static String get sceneNorthernLights =>
+      _t('sceneNorthernLights', 'Northern Lights');
+  static String get sceneStarryVerandah =>
+      _t('sceneStarryVerandah', 'Starry Verandah');
+  static String get sceneMidsummerNight =>
+      _t('sceneMidsummerNight', 'Midsummer Night');
+  static String get sceneBonfireShore =>
+      _t('sceneBonfireShore', 'Bonfire Shore');
+  static String get sceneMidsummerMeadow =>
+      _t('sceneMidsummerMeadow', 'Midsummer Meadow');
   static String get sceneAutumnLake => _t('sceneAutumnLake', 'Autumn Lake');
-  static String get sceneBlueberryForest => _t('sceneBlueberryForest', 'Blueberry Forest');
+  static String get sceneBlueberryForest =>
+      _t('sceneBlueberryForest', 'Blueberry Forest');
   static String get sceneRainyWindow => _t('sceneRainyWindow', 'Rainy Window');
-  static String get sceneSummerVerandah => _t('sceneSummerVerandah', 'Summer Verandah');
-  static String get sceneBookshopWindow => _t('sceneBookshopWindow', 'Bookshop Window');
-  static String get sceneFoggySkerries => _t('sceneFoggySkerries', 'Foggy Skerries');
-  static String get sceneWoodAnemones => _t('sceneWoodAnemones', 'Wood Anemones');
-  static String get sceneAppleHarvest => _t('sceneAppleHarvest', 'Apple Harvest');
-  static String get sceneBlueHourSkiTrack => _t('sceneBlueHourSkiTrack', 'Blue Hour Ski Track');
+  static String get sceneSummerVerandah =>
+      _t('sceneSummerVerandah', 'Summer Verandah');
+  static String get sceneBookshopWindow =>
+      _t('sceneBookshopWindow', 'Bookshop Window');
+  static String get sceneFoggySkerries =>
+      _t('sceneFoggySkerries', 'Foggy Skerries');
+  static String get sceneWoodAnemones =>
+      _t('sceneWoodAnemones', 'Wood Anemones');
+  static String get sceneAppleHarvest =>
+      _t('sceneAppleHarvest', 'Apple Harvest');
+  static String get sceneBlueHourSkiTrack =>
+      _t('sceneBlueHourSkiTrack', 'Blue Hour Ski Track');
   static String get sceneSaunaJetty => _t('sceneSaunaJetty', 'Sauna Jetty');
-  static String get sceneAdventWindow => _t('sceneAdventWindow', 'Advent Window');
+  static String get sceneAdventWindow =>
+      _t('sceneAdventWindow', 'Advent Window');
 
   /// Note shown once when the everyone's scenes unlock. [title] is the scene
   /// names, joined. It says nothing about ratings.
@@ -1811,7 +1826,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (my photo).
   static String get photoGettingReady => _t(
     'photoGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can use the photo as it is.',
+    'Google Play is fetching a part of the camera. This needs internet. Meanwhile you can use the photo as it is.',
   );
 
   /// The cutout took too long (the model may still be downloading).
@@ -1940,7 +1955,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name. Add your photo on the page of the mug.',
+    'Google Play is fetching a part of the camera. This needs internet. Meanwhile, find the mug by name.',
   );
 
   /// The cutout failed on this photo.
@@ -1953,7 +1968,7 @@ abstract final class Strings {
   /// A gallery photo was picked while the camera was getting ready.
   static String get scanPhotoWaits => _t(
     'scanPhotoWaits',
-    'The camera is getting ready. This needs internet. We look at your photo as soon as the camera is ready.',
+    'Google Play is fetching a part of the camera. This needs internet. Then we look at your photo.',
   );
 
   /// The gallery could not be opened from the scan screen.

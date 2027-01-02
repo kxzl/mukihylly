@@ -32,7 +32,8 @@ system `python3` has no PyYAML and cannot import `muki`, because `-I` ignores th
    `null` = still sold), `volume_dl`, `designer`, `aliases` (other-language names). Put where you checked into
    `source_note`. It is never shipped.
 3. A size or colour variant is its own mug: its own file and id (`vd-1998-lantern-blue`).
-4. `value` is optional: `{low: 30, high: 50, currency: EUR, as_of: 2026-11}`, rough asking prices in 10 EUR steps.
+4. `photo_credit` is only for a contributed photo: the name to show with it, or `""` for none (`muki/credit.py`).
+   `value` is optional: `{low: 30, high: 50, currency: EUR, as_of: 2026-11}`, rough asking prices in 10 EUR steps.
 5. `muki check`. Fix what it prints, one line per problem with the file name.
 6. `muki build`, then `muki publish --dry-run` to see what would change on the live site.
 

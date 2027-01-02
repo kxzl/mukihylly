@@ -440,6 +440,12 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
+- `photo_credit`: the name of the person whose own photo the picture is (CC BY 4.0), plain text of at most 60
+  characters; `""` when they gave none. The page of the mug says "Photo: name" under the catalog picture, never under
+  the user's own photo. The catalog build refuses control characters, direction marks, links and a name with no letter or
+  digit. The line is shown
+  only when the pack entry that is drawn has `credit` (section 6, Pack file): the catalog updates by itself and the
+  pack does not, so the field alone could name someone under an older picture.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by
   `tools/catalog`) only adds optional fields (`introduced`, `series_id`, a top-level `series` list and `replaced`
   map) and keeps `year` filled, so a schema 1 reader works on it. Any other `schema` is an error shown to the user,
@@ -508,7 +514,10 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+in the footprint of a pencil mug. An entry whose picture is a collector's own photo carries `"credit": "<name>"`
+(`""` for no name), written by `tools/publish/publish.py` from `photo_credit` of the catalog; only a cut-out may have
+one. The app shows that name when the catalog's `photo_credit` is the same, "a collector" when it differs or is gone,
+and no line for an entry without `credit`. An older app ignores the key; an older pack has none. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
 the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
 touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
 the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:

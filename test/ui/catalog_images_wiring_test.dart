@@ -62,9 +62,15 @@ void main() {
     WidgetTester tester,
     List<int> indexes, {
     Set<int> cutouts = const {},
+    Map<int, String> credits = const {},
   }) async {
     final file = await tester.runAsync(() async {
-      final file = await writePack(temp, indexes, cutouts: cutouts);
+      final file = await writePack(
+        temp,
+        indexes,
+        cutouts: cutouts,
+        credits: credits,
+      );
       probe.install();
       if (probe.refresh.imagesEnabled && probe.refresh.restored) {
         await waitFor(() => probe.images.active, reason: 'the pack to open');
@@ -191,6 +197,42 @@ void main() {
         expect(filterShown(tester), isNull, reason: '$mark');
       }
     });
+
+    for (final (inPack, line) in [
+      (null, null),
+      ('Test Person', 'Photo: Test Person. Background removed.'),
+    ]) {
+      testWidgets(
+        'a new catalog name over ${inPack == null ? 'an old pack '
+                  'shows no line' : 'the pack that carries it shows'}',
+        (tester) async {
+          await install(tester, [1], cutouts: {1}, credits: {1: ?inPack});
+          await pumpAt(
+            tester,
+            AppRoutes.mug('m1'),
+            catalog: Catalog.fromJson({
+              'version': 2,
+              'mugs': [
+                {
+                  'id': 'm1',
+                  'name': 'Mug',
+                  'image': 'm1.webp',
+                  'photo_credit': 'Test Person',
+                },
+              ],
+            }),
+          );
+          await settleImages(tester);
+
+          expect(shownEntries(tester), ['m1.webp']);
+          expect(
+            find.byKey(const ValueKey('photo-credit')),
+            line == null ? findsNothing : findsOneWidget,
+          );
+          if (line != null) expect(find.text(line), findsOneWidget);
+        },
+      );
+    }
 
     testWidgets('the shelf and Not yet owned both show colour', (tester) async {
       await install(tester, [0, 1], cutouts: {0, 1});

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import joints, model
+from . import credit, joints, model
 from .model import MIN_YEAR, ModelError, Mug, Series
 
 URL_ANY = re.compile(r"https?://|\bwww\.", re.IGNORECASE)
@@ -137,6 +137,8 @@ def run(root: Path, *, today: dt.date | None = None, mugs_dir: str = model.MUGS_
         for entry in mug.name_joints:
             if wrong := joints.problem(entry, [mug.name, *mug.names.values()]):
                 e(wrong)
+        if mug.photo_credit is not None and (wrong := credit.problem(mug.photo_credit)):
+            e(wrong)
         shipped = [mug.name, *mug.names.values(), *mug.aliases, mug.designer or ""]
         if any(URL_ANY.search(t) for t in shipped):
             e("a URL in a name, aliases or designer: catalog text has no URLs")

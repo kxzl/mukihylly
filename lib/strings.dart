@@ -1409,6 +1409,16 @@ abstract final class Strings {
 
   // Mug detail: marks, value and copies.
 
+  /// Who took the catalog picture. The pictures are cut out, and CC BY asks
+  /// that a change is named.
+  static String photoCreditName(String name) => _f(
+    'photoCreditName',
+    'Photo: {name}. Background removed.',
+    {'name': name},
+  );
+  static String get photoCreditNobody =>
+      _t('photoCreditNobody', 'Photo: a collector. Background removed.');
+
   /// Fact label of the rough value from the catalog.
   static String get detailGuide => _t('detailGuide', 'Rough value');
 

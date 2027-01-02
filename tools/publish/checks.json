@@ -14,7 +14,7 @@
    "id": "o-gift-of-love",
    "field": "edition",
    "question": "limited or regular?",
-   "accepted": "Not settled. The value is the same as in live 9007, so this publish does not change it."
+   "accepted": "Owner's decision of 1 Jan 2027: seasonal, and the same for the mini."
   },
   {
    "id": "m-88",
@@ -31,7 +31,8 @@
   {
    "id": "o-tea-26-cl-haru-gronn",
    "field": "year",
-   "question": "2024 or 2026?"
+   "question": "2024 or 2026?",
+   "accepted": "Owner's decision of 1 Jan 2027: 2026."
   },
   {
    "id": "m-95",

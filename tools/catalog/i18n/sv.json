@@ -258,12 +258,16 @@
   "m-48": {
    "en": "Muddler",
    "source": "official",
-   "name": "Råddjuret"
+   "name": "Rådd-djuret",
+   "note": "Was \"Råddjuret\". Approved by the owner on 2027-01-01 (catalog check).",
+   "source_url": "https://shop.moomin.com/products/moomin-the-muddler-mug-hosuli-muumimuki-radd-djuret-muminmugg-by-arabia"
   },
   "m-49": {
    "en": "Rose Garden",
    "source": "official",
-   "name": "Rosenträdgården"
+   "name": "Rosenträdgård",
+   "note": "Was \"Rosenträdgården\". Approved by the owner on 2027-01-01 (catalog check).",
+   "source_url": "https://nordicmugs.com/se/muminmuggar/48-rosentradgard/"
   },
   "m-50": {
    "en": "Skiing Competition",
@@ -273,7 +277,9 @@
   "m-51": {
    "en": "Fuzzy",
    "source": "official",
-   "name": "Såsdjuret"
+   "name": "Sås-djuret",
+   "note": "Was \"Såsdjuret\". Approved by the owner on 2027-01-01 (catalog check).",
+   "source_url": "https://shop.moomin.com/products/moomin-fuzzy-mug-sosuli-muumimuki-sas-djuret-muminmugg-by-arabia"
   },
   "m-52": {
    "en": "Soap Bubbles",
@@ -438,7 +444,9 @@
   "m-82": {
    "en": "Summer Theatre",
    "source": "official",
-   "name": "Sommarteater"
+   "name": "Sommarteatern",
+   "note": "Was \"Sommarteater\". Approved by the owner on 2027-01-01 (catalog check).",
+   "source_url": "https://www.moominarabia.com/sv-se/pages/muminmuggar-genom-tiderna"
   },
   "m-83": {
    "en": "True to Its Origins",
@@ -712,9 +720,9 @@
   "m-135": {
    "en": "Journey",
    "source": "official",
-   "name": "På resa",
-   "source_url": "https://finmug.fi/sv/pages/muminmugg-list",
-   "note": "also mukify.com; Finnair 100 years dropped"
+   "name": "Resa",
+   "source_url": "https://moomin.com/sv/blogg/resa-mugg-finnair",
+   "note": "also mukify.com; Finnair 100 years dropped Was \"På resa\". Approved by the owner on 2027-01-01 (catalog check)."
   },
   "m-136": {
    "en": "Sliding",

@@ -344,7 +344,9 @@
   "m-65": {
    "en": "Sailing with Nibling and Too-Ticky",
    "source": "official",
-   "name": "Purjehtien Tahmatassu ja Tuutikki"
+   "name": "Purjehtien Tahmatassun ja Tuutikin kanssa",
+   "note": "Was \"Purjehtien Tahmatassu ja Tuutikki\". Approved by the owner on 2027-01-01 (catalog check).",
+   "source_url": "https://www.moominarabia.com/fi-fi/pages/kaikkien-aikojen-muumimukit"
   },
   "m-66": {
    "en": "Tove's Jubilee",
@@ -835,10 +837,9 @@
   },
   "m-163": {
    "en": "Opera",
-   "source": "verified",
-   "name": "Ooppera",
-   "source_url": "https://muumimukitrahaksi.fi/tuote/muumimuki-ooppera-2025",
-   "note": "Japan mug; also finmug.fi"
+   "source": "unchanged",
+   "source_url": "https://moominarabia.com/fi-fi/pages/kaikkien-aikojen-muumimukit",
+   "note": "Japan mug; also finmug.fi Was \"Ooppera\". Approved by the owner on 2027-01-01 (catalog check). The Finnish name is the same as the English one, so there is no name_fi."
   },
   "m-164": {
    "en": "Home at Last 0.4 L",

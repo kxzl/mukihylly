@@ -18,7 +18,6 @@ import '../../theme/app_theme.dart';
 import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../capture_scope.dart';
-import '../catalog_images_scope.dart';
 import '../collection_scope.dart';
 import '../book/book.dart';
 import '../motion/motion.dart';

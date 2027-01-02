@@ -1,5 +1,6 @@
-/// The two prefilled ways to send feedback: an e-mail and a GitHub issue.
-/// Nothing is sent by the app; the user reads it all and sends it.
+/// The two prefilled ways to send feedback outside the app, an e-mail and a
+/// GitHub issue, and the lines about the app and phone. Here the user reads it
+/// all and sends it in another app.
 library;
 
 import '../config.dart';
@@ -32,26 +33,43 @@ class FeedbackDetails {
   final int textSize;
 }
 
+/// The details as the lines the user reads, in the e-mail and under the tick
+/// of the form.
+List<String> feedbackDetailLines(FeedbackDetails d) => [
+  if (d.version case final v?) Strings.feedbackVersion(v),
+  if (d.android case final v?) Strings.feedbackAndroid(v),
+  if (d.phone case final v?) Strings.feedbackPhone(v),
+  Strings.feedbackLanguage(d.language),
+  Strings.feedbackTextSize(d.textSize),
+];
+
 /// The e-mail to [AppConfig.contactMail]: the version in the subject, room to
-/// write, then the details.
-Uri feedbackMailUri(FeedbackDetails d) {
+/// write, then the details. With [text], what the user already wrote, that is
+/// the body instead of the room; without [withDetails] nothing about the app
+/// or phone is in it.
+Uri feedbackMailUri(
+  FeedbackDetails d, {
+  String? text,
+  bool withDetails = true,
+}) {
   final body = [
-    Strings.feedbackWriteHere,
-    '',
-    '',
-    '',
-    Strings.feedbackDetailsHeading,
-    if (d.version case final v?) Strings.feedbackVersion(v),
-    if (d.android case final v?) Strings.feedbackAndroid(v),
-    if (d.phone case final v?) Strings.feedbackPhone(v),
-    Strings.feedbackLanguage(d.language),
-    Strings.feedbackTextSize(d.textSize),
+    if (text == null) ...[
+      Strings.feedbackWriteHere,
+      '',
+      '',
+    ] else
+      ...text.split('\n'),
+    if (withDetails) ...[
+      '',
+      Strings.feedbackDetailsHeading,
+      ...feedbackDetailLines(d),
+    ],
   ].join('\r\n');
   return Uri(
     scheme: 'mailto',
     path: AppConfig.contactMail,
     query: _query({
-      'subject': ['Mukihylly', ?d.version].join(' '),
+      'subject': ['Mukihylly', if (withDetails) ?d.version].join(' '),
       'body': body,
     }),
   );

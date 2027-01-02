@@ -45,8 +45,14 @@ abstract final class AppConfig {
   /// (`--dart-define=RELAY_URL=https://<host>`). Null when the build names
   /// none, or one that is not a plain `https` address: the app then sends
   /// nothing, and the pages that send are not there.
-  static Uri? get relayUrl => parseRelayUrl(_relayUrl);
+  static Uri? get relayUrl => kDebugMode
+      ? debugRelayUrl ?? parseRelayUrl(_relayUrl)
+      : parseRelayUrl(_relayUrl);
   static const String _relayUrl = String.fromEnvironment('RELAY_URL');
+
+  /// Lets a test run as a build with a relay. Null: what the build says.
+  @visibleForTesting
+  static Uri? debugRelayUrl;
 
   /// [address] if it is an `https` host with nothing after it, else null.
   static Uri? parseRelayUrl(String address) {
@@ -71,6 +77,9 @@ abstract final class AppConfig {
 
   /// The public source repository, shown on the About screen.
   static const String sourceUrl = 'https://github.com/kxzl/mukihylly';
+
+  /// The privacy policy, in the public repository.
+  static const String privacyUrl = '$sourceUrl/blob/main/docs/privacy.md';
 
   /// Where to contact the maintainer or report a picture (GitHub issues).
   static const String reportUrl = 'https://github.com/kxzl/mukihylly/issues';

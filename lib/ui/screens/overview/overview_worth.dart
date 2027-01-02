@@ -15,7 +15,7 @@ bool hasAnyValue(OverviewStats stats) => stats.owned > stats.noValue;
 
 /// The worth of the collection, printed flat: the label, the amount big in
 /// the hand font and, only when some owned mug has a value, the fine print
-/// (how many values come from the rough guide, how many mugs have none). A
+/// (how many mugs have no value, and that the values are the user's own). A
 /// blank price tag stands beside the amount ([OverviewPriceTag]); the text
 /// is on the page and never moves. The amount is one line that shrinks to
 /// fit.
@@ -72,10 +72,6 @@ class OverviewWorth extends StatelessWidget {
           ],
         ),
         if (hasAnyValue(stats)) ...[
-          Text(
-            Strings.overviewFromGuide(stats.fromGuide, stats.owned),
-            style: small,
-          ),
           Text(Strings.overviewNoValue(stats.noValue), style: small),
           Text(Strings.overviewNote, style: small),
         ],

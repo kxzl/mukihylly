@@ -48,29 +48,6 @@ String? valueWithConversion(
   return Strings.valueConverted(Strings.money(amount, own), converted);
 }
 
-/// The catalog's rough value of [mug] as text in the display [currency], for
-/// example "€30 to €40", or null when the mug has no `value_hint` or one in a
-/// currency the app has no rate for. A hint in any known currency (the built
-/// catalog uses NOK) is converted through EUR at the [rates], so it comes back
-/// unchanged when shown in its own currency. The detail page, the scan screens
-/// and the Overview total all read hints this way.
-String? mugGuideText(
-  Mug mug,
-  DisplayCurrency currency, [
-  EurRates rates = EurRates.builtIn,
-]) {
-  final hint = mug.valueHint;
-  if (hint == null) return null;
-  final low = toEur(hint.low, hint.currency, rates);
-  final high = toEur(hint.high, hint.currency, rates);
-  if (low == null || high == null) return null;
-  final rate = rates.of(currency.code) ?? 1;
-  String money(num eur) => Strings.money(eur * rate, currency);
-  return hint.low == hint.high
-      ? money(low)
-      : Strings.guideRange(money(low), money(high));
-}
-
 /// One mug of a series, as the Overview's mini plank draws it.
 class SeriesMug {
   const SeriesMug(this.mug, {required this.owned});
@@ -141,7 +118,6 @@ class OverviewStats {
     this.copies = 0,
     this.wishlist = 0,
     this.total = 0,
-    this.fromGuide = 0,
     this.noValue = 0,
     this.catalog = 0,
     this.notOwned = 0,
@@ -157,11 +133,8 @@ class OverviewStats {
   /// Mugs on the wishlist.
   final int wishlist;
 
-  /// Rough total value in the display currency, not rounded.
+  /// Total of the user's own values in the display currency, not rounded.
   final num total;
-
-  /// Owned mugs whose value came from the catalog range, not from the user.
-  final int fromGuide;
 
   /// Owned mugs with no value at all. They add 0 to [total].
   final int noValue;
@@ -179,11 +152,11 @@ class OverviewStats {
 /// Counts the collection against the catalog (`docs/SPEC.md`, section 6).
 ///
 /// The value of one copy is the user's `value` (in the currency it was typed
-/// in, converted at [rates]), else the middle of the catalog `value_hint`
-/// (EUR hints only), else nothing. A user value in a currency with no rate
-/// counts as no own value. [total] is shown in [currency]. Wishlist entries
+/// in, converted at [rates]), else nothing: the app shows no prices of its own,
+/// so a catalog `value_hint` is never counted. A user value in a currency with
+/// no rate counts as no value. [total] is shown in [currency]. Wishlist entries
 /// add nothing, whatever value they keep. Entries for ids that are not in
-/// [mugs] still count as owned or wishlist, with their own value only.
+/// [mugs] still count as owned or wishlist, with their value.
 OverviewStats computeOverviewStats({
   required List<Mug> mugs,
   required Map<String, CollectionEntry> entries,
@@ -195,7 +168,6 @@ OverviewStats computeOverviewStats({
   var copies = 0;
   var wishlist = 0;
   var ownedInCatalog = 0;
-  var fromGuide = 0;
   var noValue = 0;
   num totalEur = 0;
   final seriesTotal = <String, int>{};
@@ -222,14 +194,7 @@ OverviewStats computeOverviewStats({
       if (name != null) seriesOwned[name] = (seriesOwned[name] ?? 0) + 1;
     }
     final own = entry.value;
-    final ownEur = own == null ? null : toEur(own, entry.currency, rates);
-    final num? perCopy;
-    if (ownEur != null) {
-      perCopy = ownEur;
-    } else {
-      perCopy = mug == null ? null : guideMiddleEur(mug.valueHint, rates);
-      if (perCopy != null) fromGuide += 1;
-    }
+    final perCopy = own == null ? null : toEur(own, entry.currency, rates);
     if (perCopy == null) {
       noValue += 1;
     } else {
@@ -261,19 +226,9 @@ OverviewStats computeOverviewStats({
     copies: copies,
     wishlist: wishlist,
     total: totalEur * (rates.of(currency.code) ?? 1),
-    fromGuide: fromGuide,
     noValue: noValue,
     catalog: mugs.length,
     notOwned: mugs.length - ownedInCatalog,
     series: [for (final name in names) progress(name)],
   );
-}
-
-/// The middle of the hint's range in EUR, or null for no hint or one in a
-/// currency the app has no rate for.
-num? guideMiddleEur(ValueHint? hint, [EurRates rates = EurRates.builtIn]) {
-  if (hint == null) return null;
-  final low = toEur(hint.low, hint.currency, rates);
-  final high = toEur(hint.high, hint.currency, rates);
-  return low == null || high == null ? null : (low + high) / 2;
 }

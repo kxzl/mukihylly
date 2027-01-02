@@ -93,9 +93,8 @@ void main() {
         .state<NavigatorState>(find.byType(Navigator))
         .push(
           MaterialPageRoute<void>(
-            builder: (_) => OverviewBody(
-              header: BookHeader(title: 'A title', back: true),
-            ),
+            builder: (_) =>
+                OverviewBody(header: BookHeader(title: 'A title', back: true)),
           ),
         );
     await tester.pumpAndSettle();
@@ -168,7 +167,6 @@ void main() {
   ) async {
     await pumpOverview(tester);
     expect(find.text(Strings.overviewNote), findsNothing);
-    expect(find.textContaining('from the rough guide'), findsNothing);
     expect(find.textContaining('with no value'), findsNothing);
   });
 
@@ -227,7 +225,6 @@ void main() {
       Strings.overviewAbout(Strings.money(100, DisplayCurrency.eur)),
     );
     expect(find.text(Strings.overviewNoValue(1)), findsOneWidget);
-    expect(find.text(Strings.overviewFromGuide(0, 2)), findsOneWidget);
     final series = find.text(Strings.overviewSeriesCount(2, 3));
     final page = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(series, 100, scrollable: page);

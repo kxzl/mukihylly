@@ -9,7 +9,6 @@ import '../catalog_scope.dart';
 import '../pencil/pencil.dart';
 import '../routes.dart';
 import '../widgets/mug_picture.dart';
-import '../widgets/suggested_price.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/whole_name.dart';
 
@@ -79,11 +78,6 @@ class ScanSummaryScreen extends StatelessWidget {
                           style: text.bodyLarge,
                         ),
                         if (meta != null) Text(meta, style: text.bodySmall),
-                        SuggestedPrice(
-                          key: ValueKey('scan-price-${mug.id}'),
-                          mug: mug,
-                          style: text.bodySmall,
-                        ),
                         if (extra.contains(mug.id))
                           Text(
                             Strings.scanSummaryCopy,

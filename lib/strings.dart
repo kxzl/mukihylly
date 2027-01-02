@@ -284,20 +284,13 @@ abstract final class Strings {
   /// The worth tile when no owned mug has a value.
   static String get overviewNoWorth => _t('overviewNoWorth', 'No values yet');
 
-  /// Under the tiles: how many of the [owned] mugs use the catalog range.
-  static String overviewFromGuide(int fromGuide, int owned) => _f(
-    'overviewFromGuide',
-    '{fromGuide} of {owned} from the rough guide',
-    {'fromGuide': fromGuide, 'owned': owned},
-  );
-
   /// Under the tiles: owned mugs that add nothing to the total.
   static String overviewNoValue(int count) =>
       _f('overviewNoValue', '{count} with no value', {'count': count});
 
   /// Under the tiles.
   static String get overviewNote =>
-      _t('overviewNote', 'Values are rough guides, not valuations.');
+      _t('overviewNote', 'Values are the ones you type in.');
 
   /// Heading of the list of series.
   static String get overviewSeries => _t('overviewSeries', 'By series');
@@ -1557,17 +1550,6 @@ abstract final class Strings {
   static String get photoCreditNobody =>
       _t('photoCreditNobody', 'Photo: a collector. Background removed.');
 
-  /// Fact label of the rough value from the catalog.
-  static String get detailGuide => _t('detailGuide', 'Rough value');
-
-  /// A rough value range, both ends already formatted as money.
-  static String guideRange(String low, String high) =>
-      _f('guideRange', '{low} to {high}', {'low': low, 'high': high});
-
-  /// Under the facts when the rough value is shown.
-  static String get guideNote =>
-      _t('guideNote', 'A rough guide, not a valuation.');
-
   /// Label of the note field on the mug detail screen.
   static String get detailNote => _t('detailNote', 'My note');
 
@@ -2145,11 +2127,6 @@ abstract final class Strings {
   /// Tick box over the list of likely mugs: a tap then adds the mug with the
   /// user's own picture instead of the catalog one.
   static String get scanOwnPhoto => _t('scanOwnPhoto', 'Add with my own photo');
-
-  /// The catalog's rough price of a scanned mug, under its name. [price] is
-  /// text such as "€30 to €40".
-  static String scanPrice(String price) =>
-      _f('scanPrice', 'Rough price: {price}', {'price': price});
 
   /// Heading of the live strip of likely mugs on the scan screen.
   static String get scanMaybe => _t('scanMaybe', 'Maybe one of these?');

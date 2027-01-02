@@ -217,7 +217,6 @@ void main() {
     expect(mugs, isNotEmpty);
     expect(mugs.every((m) => m.color.a == 0), isTrue);
     expect(find.text(Strings.overviewNote), findsNothing);
-    expect(find.textContaining('from the rough guide'), findsNothing);
   });
 
   testWidgets('the fine print is drawn once, under the printed worth', (

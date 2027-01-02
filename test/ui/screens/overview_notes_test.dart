@@ -31,19 +31,13 @@ void main() {
   for (final theme in [AppTheme.light, AppTheme.dark]) {
     testWidgets('the fine print sits under the printed worth, at text scale 2 '
         '(${theme.brightness.name})', (tester) async {
-      const stats = OverviewStats(
-        owned: 5,
-        fromGuide: 2,
-        noValue: 3,
-        total: 1234,
-      );
+      const stats = OverviewStats(owned: 5, noValue: 3, total: 1234);
       await pumpWorth(tester, theme, stats);
       expect(tester.takeException(), isNull);
       final note = find.byType(OverviewWorth);
       expect(note, findsOneWidget);
       for (final line in [
         Strings.overviewWorth,
-        Strings.overviewFromGuide(2, 5),
         Strings.overviewNoValue(3),
         Strings.overviewNote,
       ]) {

@@ -16,7 +16,6 @@ import '../pencil/pencil.dart';
 import '../ui_scale.dart';
 import '../widgets/camera_parts.dart';
 import '../widgets/catalog_mug_image.dart';
-import '../widgets/suggested_price.dart';
 import '../widgets/whole_name.dart';
 import '../widgets/yes_tick.dart';
 import 'missing/missing_filters.dart';
@@ -190,13 +189,6 @@ class _ChoiceSheetState extends State<ScanChoiceSheet> {
                                           )
                                           case final String meta)
                                         Text(meta, style: text.bodySmall),
-                                      SuggestedPrice(
-                                        key: ValueKey(
-                                          'scan-price-${mugs[i].id}',
-                                        ),
-                                        mug: mugs[i],
-                                        style: text.bodySmall,
-                                      ),
                                       if (collection.isOwned(mugs[i].id))
                                         ExcludeSemantics(
                                           child: OwnedMark(

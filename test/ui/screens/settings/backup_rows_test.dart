@@ -89,6 +89,9 @@ class StubCopy extends AutoCopyService {
   /// The picker is cancelled.
   bool cancel = false;
 
+  /// The folder picker does not work.
+  bool pickFails = false;
+
   /// The copy is skipped: another one or an export runs.
   bool skip = false;
 
@@ -96,6 +99,7 @@ class StubCopy extends AutoCopyService {
   Future<bool?> choose() async {
     chooses++;
     if (cancel) return null;
+    if (pickFails) throw const FolderCopyException(CopyProblem.failed);
     status.setFolder('content://tree/x', 'Mukihylly copies');
     return _copy();
   }
@@ -210,6 +214,19 @@ void main() {
   tearDown(() => L10n.setLanguage('en'));
 
   group('Settings, Backup', () {
+    testWidgets('a folder that cannot be picked is told once', (tester) async {
+      final rig = await pump(tester);
+      rig.copy.pickFails = true;
+
+      await tester.tap(find.text(Strings.copyPick));
+      await tester.pumpAndSettle();
+
+      expect(find.text(Strings.copyProblemLost), findsOneWidget);
+      expect(find.text(Strings.copyProblemFailed), findsNothing);
+      expect(rig.status.problem, isNull);
+      await tester.pump(const Duration(seconds: 11));
+    });
+
     testWidgets('says who has the mugs, and who cannot help', (tester) async {
       await pump(tester);
 

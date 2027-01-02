@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import '../../config.dart';
 import '../../data/camera_gateway.dart';
 import '../../data/capture_diagnostics.dart';
 import '../../data/cutout_note.dart';
@@ -30,6 +29,7 @@ import '../../models/mug.dart';
 import '../../strings.dart';
 import '../../theme/app_theme.dart';
 import '../capture_scope.dart';
+import '../catalog_images_scope.dart';
 import '../catalog_scope.dart';
 import '../collection_scope.dart';
 import '../motion/motion_specs.dart';
@@ -48,6 +48,7 @@ import '../widgets/mug_picture.dart';
 import 'scan_lists.dart';
 import 'scan_summary_screen.dart';
 import 'settings/printed_panel.dart';
+import '../widgets/toggle_mark.dart';
 import '../widgets/whole_name.dart';
 
 part 'scan_widgets.dart';
@@ -317,6 +318,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The size of the view the outline is drawn in, from the last layout.
   Size? _view;
+
+  /// Where the outline lies in [_view]: the looks are cut out there.
+  Rect? _outline;
   bool _streamOn = false;
   bool _syncing = false;
   int _inFlight = 0;
@@ -774,7 +778,11 @@ class _ScanScreenState extends State<ScanScreen>
     // The outline is mapped with the preview's own shape: that is what the
     // user sees it on. (The frame and the preview should have the same shape;
     // the first frame of a stream logs both.)
-    final region = OutlineGeometry.outlineRegion(view, _camera.previewAspect);
+    final region = OutlineGeometry.outlineRegion(
+      view,
+      _camera.previewAspect,
+      outline: _outline,
+    );
     if (!_loggedView) {
       _loggedView = true;
       diagnostics?.event(
@@ -909,9 +917,12 @@ class _ScanScreenState extends State<ScanScreen>
     final pill = _decider.pill;
     // A smeared picture of a still scene (on the phone: an empty table,
     // sharpness 0.04, looked at five times a second) waits for a change too.
+    // One look that misses the mug just dealt with is no proof that it left:
+    // keep looking until it is seen again or has been away long enough.
     _quiet =
         outcome is FrameBlurry ||
-        ((outcome is FrameEmpty || outcome is FrameMatched) &&
+        ((outcome is FrameEmpty && !_decider.leaving ||
+                outcome is FrameMatched) &&
             (pill == ScanPill.fit || pill == ScanPill.done || _noMug));
     if (_quiet) _gate.mark();
   }
@@ -1097,10 +1108,12 @@ class _ScanScreenState extends State<ScanScreen>
   /// outline for a [shot], else the middle.
   Future<Uint8List> _squareOf(File photo, {required bool shot}) {
     final view = _view;
+    final outline = _outline;
     return widget.services.pipeline.squareCrop(
       photo,
       region: shot && view != null
-          ? (aspect) => OutlineGeometry.outlineRegion(view, aspect)
+          ? (aspect) =>
+                OutlineGeometry.outlineRegion(view, aspect, outline: outline)
           : null,
     );
   }
@@ -1206,7 +1219,11 @@ class _ScanScreenState extends State<ScanScreen>
     }
     if (adder.store.readOnly) {
       // Nothing is saved in this session: an add would only look kept.
-      _say(Strings.collectionLocked(moveFailed: adder.store.moveFailed));
+      _say(
+        adder.store.swapping
+            ? Strings.mugsBusy
+            : Strings.collectionLocked(moveFailed: adder.store.moveFailed),
+      );
       return;
     }
     if (adder.owns(mug.id)) {
@@ -1244,7 +1261,15 @@ class _ScanScreenState extends State<ScanScreen>
       }
       if (!more || !mounted) return;
     }
-    final added = await adder.add(mug.id, png, cutout: !square);
+    // Removed, and its Undo still up: the mug comes back as it was (its note,
+    // photo and copies), as when it is marked anywhere else.
+    final back = bringBackRemoved(context, adder.store, mug.id);
+    final added = await adder.add(
+      mug.id,
+      png,
+      cutout: !square,
+      broughtBack: back,
+    );
     if (!mounted) return;
     unawaited(HapticFeedback.selectionClick());
     _armUndo();
@@ -1283,8 +1308,12 @@ class _ScanScreenState extends State<ScanScreen>
     if (!mounted || _undone.contains(added)) return;
     if (_adder!.store.value.entryOf(added.mugId)?.photo != null) return;
     _photoLost = true;
+    final mug = CatalogScope.of(context).catalog?.mugs
+        .where((m) => m.id == added.mugId)
+        .firstOrNull;
     _say(
-      AppConfig.catalogPictures
+      // Only a picture that is on the phone is there instead.
+      mug != null && mugSourceOf(context, mug).image != null
           ? Strings.scanOwnPhotoFailed
           : Strings.scanOwnPhotoFailedNoPicture,
     );
@@ -1746,6 +1775,9 @@ class _ScanScreenState extends State<ScanScreen>
     // would cover; its clock is held meanwhile ([_holdUndo]).
     final showUndo = undoMug != null && _choices == null && !_searching;
     var status = _status;
+    // While the camera opens there is one thing to read: why it asks, or what
+    // became of a photo.
+    final openingSays = _working || fetchingPhoto.value || _notice != null;
     final chip = showUndo
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -1758,13 +1790,8 @@ class _ScanScreenState extends State<ScanScreen>
     final chipInList = chip != null && listed;
     if (listed && _notice == null && _offReason == null) status = null;
     final base = switch (phase) {
-      CameraPhase.failed => const SizedBox.shrink(),
-      CameraPhase.opening => const CameraOpening(),
-      _ => _Viewfinder(
-        gateway: _camera,
-        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
-        onSize: (size) => _view = size,
-      ),
+      CameraPhase.failed || CameraPhase.opening => const SizedBox.shrink(),
+      _ => _Viewfinder(gateway: _camera, onSize: (size) => _view = size),
     };
     // With the camera off, that it is getting ready is beside the point.
     final offNote =
@@ -1803,7 +1830,9 @@ class _ScanScreenState extends State<ScanScreen>
         ],
       ),
       CameraPhase.opening =>
-        status == null
+        !openingSays
+            ? const CameraOpening()
+            : status == null
             ? null
             : _StatusPill(text: status.$1, working: status.$2 && !_asking),
       _ => _Controls(
@@ -1845,9 +1874,21 @@ class _ScanScreenState extends State<ScanScreen>
           backgroundColor: colors.inkFixed,
           body: SafeArea(
             child: CustomMultiChildLayout(
-              delegate: _UnderBar(),
+              delegate: _UnderBar(
+                textFactor: UiScale.textFactorOf(context),
+                listed: _strip.isNotEmpty || _choices != null || _searching,
+                onOutline: (rect) => _outline = rect,
+              ),
               children: [
                 LayoutId(id: _Slot.view, child: base),
+                if (phase == CameraPhase.ready || phase == CameraPhase.taking)
+                  LayoutId(
+                    id: _Slot.outline,
+                    child: _Outline(
+                      locked:
+                          _pill == ScanPill.looking || _pill == ScanPill.done,
+                    ),
+                  ),
                 // Only in a phone test build; below the buttons and the undo chip.
                 if (diagnosticsReadout != null)
                   LayoutId(

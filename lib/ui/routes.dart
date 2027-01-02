@@ -6,6 +6,7 @@ import 'motion/flipbook_flick.dart';
 import 'motion/mug_flight.dart';
 import 'motion/page_turn.dart';
 import 'screens/about_screen.dart';
+import 'screens/feedback_screen.dart';
 import 'screens/find_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mug_detail_screen.dart';
@@ -44,6 +45,9 @@ abstract final class AppRoutes {
   static const String sponsors = '/settings/sponsors';
   static const String whatsNew = '/settings/whats-new';
   static const String newPhone = '/settings/new-phone';
+
+  /// The form that sends a report, only in a build with a relay.
+  static const String feedback = '/feedback';
 
   /// What the camera still needs, when it cannot open yet.
   static const String scanner = '/scanner';
@@ -128,6 +132,7 @@ abstract final class AppRoutes {
       ),
       ['overview'] => const HomeScreen(tab: HomeTab.overview),
       ['scanner'] => const ScannerPage(),
+      ['feedback'] when AppConfig.relayUrl != null => const FeedbackScreen(),
       ['series', final name] => SeriesScreen(series: name),
       ['mug', final id] => MugDetailScreen(mugId: id),
       ['find'] => const FindScreen(),

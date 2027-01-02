@@ -5,7 +5,8 @@ import 'camera_frame.dart';
 
 /// Where the mug outline sits on the scan screen, and which part of a camera
 /// frame lies under it. The screen draws the outline at [outlineRect] and the
-/// live scan crops the frame to [outlineRegion], so the two always agree.
+/// live scan crops the frame to [outlineRegion] of the same rectangle, so the
+/// two always agree.
 abstract final class OutlineGeometry {
   /// Share of the view's width the outline takes (handle included). The
   /// owner asked for a big outline at 1x (2026-12-19: no zoom; then "twice as
@@ -31,8 +32,26 @@ abstract final class OutlineGeometry {
   /// is a little off still fits.
   static const double pad = 0.12;
 
-  /// The outline in a view of [view] size.
-  static Rect outlineRect(Size view) {
+  /// The outline in a view of [view] size: in its usual place, or, when the
+  /// usual one would leave [within] (the part of the view with nothing on it),
+  /// as large as fits in the middle of that.
+  static Rect outlineRect(Size view, {Rect? within}) {
+    final usual = _usual(view);
+    if (within == null ||
+        usual.left >= within.left &&
+            usual.top >= within.top &&
+            usual.right <= within.right &&
+            usual.bottom <= within.bottom) {
+      return usual;
+    }
+    final w = min(
+      usual.width,
+      min(within.width * widthShare, within.height / aspect),
+    );
+    return Rect.fromCenter(center: within.center, width: w, height: w * aspect);
+  }
+
+  static Rect _usual(Size view) {
     final full = view.width * widthShare;
     final w = view.width > view.height * _wide
         ? min(full, view.height * heightShare / aspect)
@@ -49,8 +68,12 @@ abstract final class OutlineGeometry {
   /// The part of a frame with the width-to-height ratio [frameAspect] that lies
   /// under the outline of a view of [view] size, when the frame fills the view
   /// cropped, not stretched (as the preview does), grown by [pad].
-  static FrameRegion outlineRegion(Size view, double frameAspect) {
-    final r = outlineRect(view);
+  static FrameRegion outlineRegion(
+    Size view,
+    double frameAspect, {
+    Rect? outline,
+  }) {
+    final r = outline ?? outlineRect(view);
     // The frame is `frameAspect * s` wide and `s` high on screen.
     final s = max(view.width / frameAspect, view.height);
     final frameW = frameAspect * s;

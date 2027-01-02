@@ -148,6 +148,23 @@ void main() {
         }(),
     ];
     expect(names, ['Winter Village', 'Vinterbygda', 'Talvikylä', 'Vinterbyn']);
-    expect(sceneById('pencil-snowy-yard')!.name, 'Snowy Yard');
+    L10n.setLanguage('en');
+  });
+
+  test('every scene this build knows has a translated name', () {
+    addTearDown(() => L10n.setLanguage('en'));
+    for (final scene in [...scenes, ...treatScenes, ...packScenes]) {
+      L10n.setLanguage('en');
+      expect(scene.name, scene.title);
+      for (final code in ['nb', 'fi', 'sv']) {
+        L10n.setLanguage(code);
+        expect(scene.name, isNot(scene.title), reason: '$code ${scene.id}');
+      }
+    }
+    // A scene of a newer pack keeps the pack's title.
+    expect(
+      const SceneInfo('pencil-new', 'New Scene', SceneStyleSet.pencil).name,
+      'New Scene',
+    );
   });
 }

@@ -1,3 +1,5 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
+
 import 'day.dart';
 import 'owned_since.dart';
 
@@ -97,10 +99,12 @@ class CollectionEntry {
       !path.contains('..');
 
   /// [text] cut to [maxNoteLength], or null if it is empty or only spaces.
+  /// Counted as the note field counts: an emoji is one character.
   static String? clipNote(String text) {
     if (text.trim().isEmpty) return null;
+    // Never more characters than code units: most notes need no count.
     return text.length > maxNoteLength
-        ? text.substring(0, maxNoteLength)
+        ? text.characters.take(maxNoteLength).toString()
         : text;
   }
 

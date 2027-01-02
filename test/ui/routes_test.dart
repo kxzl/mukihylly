@@ -7,11 +7,13 @@ import 'package:mukihylly/app.dart';
 import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/feedback_screen.dart';
 import 'package:mukihylly/ui/screens/series_screen.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
 
 import '../helpers/fake_catalog.dart';
+import '../helpers/fake_outbox.dart';
 
 final Finder backButton = find.byTooltip(Strings.back);
 
@@ -59,6 +61,16 @@ void main() {
   // The build with sponsoring, whatever the define says.
   setUp(() => AppConfig.debugSponsors = true);
   tearDown(() => AppConfig.debugSponsors = null);
+  // A build with the feedback form, on a fake outbox.
+  setUp(() {
+    AppConfig.debugRelayUrl = Uri.parse('https://relay.example');
+    FeedbackScreen.debugOutbox = FakeOutbox();
+    answerPhoneModel();
+  });
+  tearDown(() {
+    AppConfig.debugRelayUrl = null;
+    FeedbackScreen.debugOutbox = null;
+  });
 
   final firstMug = sampleCatalog().mugs.first;
 
@@ -71,6 +83,7 @@ void main() {
         AppRoutes.scenery: Strings.sceneryTitle,
         AppRoutes.sponsors: Strings.sponsorsTitle,
         AppRoutes.about: Strings.aboutTitle,
+        AppRoutes.feedback: Strings.feedbackTitle,
         AppRoutes.whatsNew: Strings.whatsNewTitle,
         AppRoutes.mug(firstMug.id): firstMug.name,
       };

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 
@@ -91,5 +92,32 @@ void main() {
     expect(images.footOf(none), isNull);
     final own = MemoryImage(tinyPng);
     expect(images.forMug(cut, own: own), same(own));
+  });
+
+  test('no name under the local pictures, whatever the pack says', () async {
+    final temp = Directory.systemTemp.createTempSync('localpack');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    await writePack(temp, [1], credits: {1: 'Test Person'});
+    final probe = PackProbe(temp);
+    addTearDown(probe.dispose);
+    final images = LocalPackImages(
+      pack: probe.pack,
+      refresh: probe.refresh,
+      byMug: const {},
+      base: base,
+    );
+    addTearDown(images.dispose);
+    final opened = Completer<void>();
+    images.addListener(opened.complete);
+    probe.install();
+    await opened.future;
+    const mug = Mug(
+      id: 'm1',
+      name: 'Lantern',
+      image: 'm1.webp',
+      photoCredit: 'Test Person',
+    );
+
+    expect(images.creditOf(mug), isNull);
   });
 }

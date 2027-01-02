@@ -110,8 +110,10 @@ class _ChoiceSheetState extends State<ScanChoiceSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppSpacing.s,
                       children: [
+                        // Live: a screen reader says that the list is up.
                         Semantics(
                           header: true,
+                          liveRegion: true,
                           child: Text(
                             Strings.scanWhich,
                             textAlign: TextAlign.center,

@@ -28,7 +28,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Per mug in the collection: the user's own value, duplicates count, date added. Overview with the total of those values and counts |
 | MUST | Catalog with name, year, series and edition. The app shows no prices or values of its own |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
-| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
+| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet. A picture of the user's own photo can be shared the same way |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
 | MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device and shows the three likeliest mugs to tap, with their catalog pictures, saying which are already owned. "More" lists five. Nothing is added without a tap (owner, 2026-12-30). Base scanning is dropped (owner, 2026-12-18) |
 | MUST | Catalog images as a separate, optional image pack, with a remote kill switch and a fast way to remove one picture (section 4, Fan app safeguards) |
@@ -232,7 +232,9 @@ Made by the owner on 2026-12-03 unless noted.
   now".
 - **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
-  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  have it" and "I want it" and an Undo that stays until the page is left. No slip is pinned for it, so nothing lies on
+  the Undo (the round-number stamp still comes). The keyboard's search key brings the first mug found into view with its
+  buttons. No match shows close names and ways on. It is
   opened from the shelf and from Missing, which has no search field of its own.
 - **The page of a series** (owner, 2026-12-22): every mug of one series on shelves, by year, in a place that never
   changes. A mug the user has stands in full colour with the tick; a missing one is a pale picture in a dashed line, in
@@ -250,6 +252,19 @@ Made by the owner on 2026-12-03 unless noted.
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
+- **Share my photo** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
+  (under it with large text). Never for a catalog picture: its image rights are not ours. The stored photo is drawn anew
+  on a paper-coloured square of 800 x 800 px (a cut-out at 640 px, a plain photo at 720 px) and saved as `my-mug.png` in
+  `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). The phone decodes the photo
+  (`PictureDecoder.kt` from Android 9, Flutter before that and on iOS) and plain Dart draws the square, so no picture is
+  read back from the graphics chip from Android 9 on. A photo of any size can be shared: the limits of the copy that is
+  sent to us do not apply. Only pixels go into the file, and no
+  name, text or link goes with it. The next share overwrites the file and the next start deletes it, never right after
+  the sheet closes, since the other app may still read it. On Android `share_plus` hands over a copy of its own,
+  `<cache>/share_plus/my-mug.png`; it stays, also after "Remove my photo", until `share_plus` shares something again or a
+  start finds it more than a day old (only that file is deleted, never the folder). No sheet opens if the user has left
+  the page, opened another one, or retaken or removed the photo before the picture is ready. No network and no permission. A closed sheet says nothing; a
+  failure says so under the button.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
   a row, and the list ends above the tabs.
 - **Collection fields:** per mug, a value (only what the user typed; the app shows no prices of its own, owner,
@@ -270,12 +285,23 @@ Made by the owner on 2026-12-03 unless noted.
   purchases and paid features, built and maintained with AI coding agents, with the source and contribution link and the
   licence page. A "What's new" button opens the notes of each version, newest first, with the user's version marked.
   The notes are bundled (`tools/release/notes/`), so the page works offline; nothing pops up after an update.
+  This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
+  that may do so.
 - **Send feedback** (owner, 2027-01-01): a line in Settings and a button on About ask "e-mail or GitHub" and open a
   prefilled e-mail to the developer or a prefilled issue (form `something-wrong.yml`) in the user's own app. Filled in:
   app version and build, Android version, phone maker and model, app language and text size, nothing else; a detail the
-  phone does not give is left out. The app itself sends nothing. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
-  This notice names the rights holders because that is its purpose. It is the one interface text outside the catalog
-  that may do so.
+  phone does not give is left out. Neither of these two is sent by the app
+  itself; only the form below is, in a build that has it. All of it is in en, nb, fi and sv. The earlier draft is in `docs/research/support-reviews-disclosure.md`.
+- **Write here in the app** (owner, 2027-01-01): in a build with a relay address (`RELAY_URL`) the feedback question
+  has a first choice, a form: "Something is wrong" or "I have an idea", a text of at most 3000 characters (counted in
+  code points, as the relay does), an optional e-mail address, and a tick, on, "Also send the app version and phone
+  model" with the exact lines under it. It says that it goes to the developer, is not public, and that an AI helper may
+  read it, with a link to the privacy policy. Nothing is sent without a tap on Send. The text is saved as it is typed
+  and stays on the phone until it is sent, deleted (a button, with Undo) or 30 days after the last change. After
+  sending, the code is shown and can be copied; the code alone is also kept, and shown when the form is next opened,
+  until it has been seen or 30 days have passed. When it cannot be sent, the text stays and the form offers e-mail with
+  the text in it. With no answer, the form says so and that trying again is safe, and when the message may have
+  arrived it shows its code.
 - **Source code:** the app is open source. The code is licensed under GPL-3.0 (owner, 2026-12-19); mug pictures and artwork are not covered.
 - **Design style:** the app's own style: coloured-pencil Nordic scenery (default) and an ink-print set, from concept round 3. The interface is a pop-up book: pages turn, content pops up, and things outside the story are
   sticky notes (`docs/design/style-guide.md`, decided 2026-12-07). One scene per app session, or locked to one in settings (issue 12). "Change each time" picks from the scenes of the season (by date: December to February winter, and so on) and the all-year ones; the Advent scene shows only from 1 to 24 December (owner, 2026-12-21). 27 scenes, all free. No licensed Moomin art, no Moomin names.
@@ -294,7 +320,9 @@ Made by the owner on 2026-12-03 unless noted.
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
-  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it.
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. No message
+  or button lies on the outline: where they would (large text, a screen lying down) it moves up or to the left and gets
+  smaller, and a long message scrolls. While the camera opens there is one message.
   **List first (owner, 2026-12-30: "it is much more simple and convenient to just give a suggestion list of 3 mugs
   every time for user to choose").** The live view answers with one thing: a strip of the three likeliest catalog mugs,
   best first, above the controls (near twins both show), each with its year, and "You have it" on an owned one. One tap adds the mug with
@@ -352,8 +380,9 @@ Made by the owner on 2026-12-03 unless noted.
   `tools/push_frames.sh`).
   The release build cuts the mug out of the live look with ML Kit before it matches (`--dart-define=MUKI_LIVE_SEG=true`,
   set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
-  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
-  is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
+  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same note
+  ("Google Play is fetching a part of the camera", with "Find by name") while Google Play still downloads the cut-out
+  module, which it starts when the app is installed. This is not the camera's own download that Settings calls ready.
   **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
   and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
   the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug
@@ -437,6 +466,12 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
+- `photo_credit`: the name of the person whose own photo the picture is (CC BY 4.0), plain text of at most 60
+  characters; `""` when they gave none. The page of the mug says "Photo: name" under the catalog picture, never under
+  the user's own photo. The catalog build refuses control characters, direction marks, links and a name with no letter or
+  digit. The line is shown
+  only when the pack entry that is drawn has `credit` (section 6, Pack file): the catalog updates by itself and the
+  pack does not, so the field alone could name someone under an older picture.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by
   `tools/catalog`) only adds optional fields (`introduced`, `series_id`, a top-level `series` list and `replaced`
   map) and keeps `year` filled, so a schema 1 reader works on it. Any other `schema` is an error shown to the user,
@@ -505,7 +540,10 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+in the footprint of a pencil mug. An entry whose picture is a collector's own photo carries `"credit": "<name>"`
+(`""` for no name), written by `tools/publish/publish.py` from `photo_credit` of the catalog; only a cut-out may have
+one. The app shows that name when the catalog's `photo_credit` is the same, "a collector" when it differs or is gone,
+and no line for an entry without `credit`. An older app ignores the key; an older pack has none. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
 the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
 touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
 the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:
@@ -571,8 +609,23 @@ my wishlist". An owned mug has no large button. "How many" shows all copies (`du
 "Remove from my shelf" is a text button at the bottom; after it, or after "Take off my wishlist", Undo stays in the page
 with no time limit until the page is left, and brings back the whole entry. A note with Undo (menu, lists) stays 10 s, a
 note without a button 4 s, and while a screen reader is on a note with Undo has no time limit. Moving an owned mug to the
-wishlist also offers Undo. A mug page that opens takes away a note with a button, so it never covers the page's
-buttons; the "removed" note of that same mug turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+wishlist also offers Undo. There is one such note at a time. A further removal or move joins it ("Undo takes back 2
+changes."), the one button takes back all of them, and the 10 s start again; of one mug only the newest change is
+kept. A mug put on the shelf or the wishlist with an Undo joins too, but takes the place of the one added before it,
+so a series filled in never piles up. A note without a button does not take the note's place: its words are printed
+under the note's own (a mark names its mug, "Not saved" comes with the Undo still there, a round number is stamped on
+it). An error printed there is not lost with the note: when the Undo is used or a mug page opens, it is shown on a
+note of its own, and under the next note once. What works after all takes the errors about it away: a copy, the
+automatic copy, mugs brought back, a save (`SlipTopic`). The newest error shows, and "Not saved"; a note is never higher
+than half the screen, and what does not fit scrolls. The note is out of sight while a question is open. Bringing mugs
+back lays "Getting your mugs..." over the page until they are in place: nothing can be marked or undone meanwhile, and the
+page cannot be left. Its Undo ends when its time is out, when a mug page opens,
+when a note with another button takes its place, when another collection is swapped in, or when that broke off half way. A "Try again" button
+never takes it: that note is printed under it without the button. A mug page
+that opens takes away a note with a button, so it never covers the page's buttons; the "removed" note of that same mug
+turns into the page's own Undo. A removed mug that is added again while its Undo is on offer, by a tap or by a scan,
+comes back with its whole entry (note, own photo, copies), not as a new mug or one more copy; Undo of that add leaves the
+entry as it was before the removal. Once the Undo is gone, it is a new mug. A mug's own photo file is never deleted while an Undo for it is on offer
 (`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
 counts.
 

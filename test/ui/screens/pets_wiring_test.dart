@@ -122,6 +122,22 @@ void main() {
       tester.widget<PencilCritter>(find.byType(PencilCritter)).kind,
       PencilCritterKind.dogSitting,
     );
+    // A screen reader finds the dog on its own, not in the series' words.
+    final semantics = tester.ensureSemantics();
+    await tester.pumpAndSettle();
+    final node = find.semantics.byLabel(
+      RegExp('^${RegExp.escape(Strings.petDogLabel)}\$'),
+    );
+    expect(node, findsOne);
+    // The finder also sees nodes the platform never gets.
+    expect(node.evaluate().single.isMergedIntoParent, isFalse);
+    tester.semantics.tap(node);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(tester.widget<PencilCritter>(find.byType(PencilCritter)).pose, 1);
+    await tester.pumpAndSettle();
+    expect(find.byType(PetCritter), findsOneWidget);
+    semantics.dispose();
     await tester.tap(dog);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));

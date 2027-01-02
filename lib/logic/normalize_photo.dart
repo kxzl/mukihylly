@@ -109,6 +109,48 @@ RgbaImage squareToCanvas(RgbaImage photo, {int size = PhotoCanvas.size}) {
   return RgbaImage(size, size, out);
 }
 
+/// [photo], all of it, scaled so its longer side is [longSide] and drawn in the
+/// middle of an opaque square of [size] pixels in the colour [paper] (red,
+/// green, blue, 0 to 255). Synchronous: run it in an isolate.
+RgbaImage onPaper(
+  RgbaImage photo, {
+  required int size,
+  required int longSide,
+  required (int, int, int) paper,
+}) {
+  final scale = longSide / max(photo.width, photo.height);
+  final w = max(1, (photo.width * scale).round());
+  final h = max(1, (photo.height * scale).round());
+  final scaled = _resample(
+    _cropPremultiplied(photo, _Box(0, 0, photo.width, photo.height)),
+    photo.width,
+    photo.height,
+    w,
+    h,
+  );
+  final (r, g, b) = paper;
+  final out = Uint8List(size * size * 4);
+  for (var i = 0; i < out.length; i += 4) {
+    out[i] = r;
+    out[i + 1] = g;
+    out[i + 2] = b;
+    out[i + 3] = 255;
+  }
+  final left = (size - w) ~/ 2;
+  final top = (size - h) ~/ 2;
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final s = (y * w + x) * 4;
+      final d = ((top + y) * size + left + x) * 4;
+      final under = 1 - scaled[s + 3];
+      for (var c = 0; c < 3; c++) {
+        out[d + c] = _byte(scaled[s + c] + out[d + c] / 255 * under);
+      }
+    }
+  }
+  return RgbaImage(size, size, out);
+}
+
 class _Box {
   const _Box(this.left, this.top, this.right, this.bottom);
 

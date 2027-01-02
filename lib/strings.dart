@@ -219,6 +219,9 @@ abstract final class Strings {
   static String toastOwnedName(String name) =>
       _f('toastOwnedName', '{name} is on the shelf!', {'name': name});
 
+  static String toastWishlistName(String name) =>
+      _f('toastWishlistName', '{name} is on your wishlist.', {'name': name});
+
   // Mug detail.
 
   /// Title of the mug detail screen.
@@ -597,10 +600,10 @@ abstract final class Strings {
       _t('importWorking', 'Getting your mugs...');
 
   /// Sticky note after a restore.
-  static String importDone(int mugs, int photos) => _f(
+  static String importDone(int mugs, int photos, {int wanted = 0}) => _f(
     'importDone',
     'Your mugs are back: {mugs}, {photos}.',
-    {'mugs': mugCount(mugs), 'photos': photoCount(photos)},
+    {'mugs': mugsHeld(mugs, wanted), 'photos': photoCount(photos)},
   );
 
   /// Title of the note after a copy replaced the mugs. It waits for an answer.
@@ -1139,6 +1142,46 @@ abstract final class Strings {
   static String get sceneWinterVillage =>
       _t('sceneWinterVillage', 'Winter Village');
 
+  /// Scenery screen: the names of the other scenes this build knows.
+  static String get sceneSnowyPond => _t('sceneSnowyPond', 'Snowy Pond');
+  static String get sceneMeadowDay => _t('sceneMeadowDay', 'Meadow Day');
+  static String get sceneSeaRocks => _t('sceneSeaRocks', 'Sea Rocks');
+  static String get sceneSpruceWood => _t('sceneSpruceWood', 'Spruce Wood');
+  static String get sceneHarbourMorning =>
+      _t('sceneHarbourMorning', 'Harbour Morning');
+  static String get sceneSnowyYard => _t('sceneSnowyYard', 'Snowy Yard');
+  static String get sceneKitchenTable =>
+      _t('sceneKitchenTable', 'Kitchen Table');
+  static String get sceneNorthernLights =>
+      _t('sceneNorthernLights', 'Northern Lights');
+  static String get sceneStarryVerandah =>
+      _t('sceneStarryVerandah', 'Starry Verandah');
+  static String get sceneMidsummerNight =>
+      _t('sceneMidsummerNight', 'Midsummer Night');
+  static String get sceneBonfireShore =>
+      _t('sceneBonfireShore', 'Bonfire Shore');
+  static String get sceneMidsummerMeadow =>
+      _t('sceneMidsummerMeadow', 'Midsummer Meadow');
+  static String get sceneAutumnLake => _t('sceneAutumnLake', 'Autumn Lake');
+  static String get sceneBlueberryForest =>
+      _t('sceneBlueberryForest', 'Blueberry Forest');
+  static String get sceneRainyWindow => _t('sceneRainyWindow', 'Rainy Window');
+  static String get sceneSummerVerandah =>
+      _t('sceneSummerVerandah', 'Summer Verandah');
+  static String get sceneBookshopWindow =>
+      _t('sceneBookshopWindow', 'Bookshop Window');
+  static String get sceneFoggySkerries =>
+      _t('sceneFoggySkerries', 'Foggy Skerries');
+  static String get sceneWoodAnemones =>
+      _t('sceneWoodAnemones', 'Wood Anemones');
+  static String get sceneAppleHarvest =>
+      _t('sceneAppleHarvest', 'Apple Harvest');
+  static String get sceneBlueHourSkiTrack =>
+      _t('sceneBlueHourSkiTrack', 'Blue Hour Ski Track');
+  static String get sceneSaunaJetty => _t('sceneSaunaJetty', 'Sauna Jetty');
+  static String get sceneAdventWindow =>
+      _t('sceneAdventWindow', 'Advent Window');
+
   /// Note shown once when the everyone's scenes unlock. [title] is the scene
   /// names, joined. It says nothing about ratings.
   static String treatReady(String title) => _f(
@@ -1226,7 +1269,7 @@ abstract final class Strings {
   static String get feedbackByMail => _t('feedbackByMail', 'Write an e-mail');
   static String get feedbackByMailLine => _t(
     'feedbackByMailLine',
-    'No account needed. Only the developer sees it.',
+    'No account needed. It goes to the developer and is not public.',
   );
 
   /// Feedback choice: the GitHub button and the line under it.
@@ -1258,6 +1301,101 @@ abstract final class Strings {
   );
   static String feedbackTextSize(int percent) =>
       _f('feedbackTextSize', 'Text size: {percent} %', {'percent': percent});
+
+  // The feedback form: the choice that opens it, then the page.
+  static String get feedbackInApp =>
+      _t('feedbackInApp', 'Write here in the app');
+  static String get feedbackFormProblem =>
+      _t('feedbackFormProblem', 'Something is wrong');
+  static String get feedbackFormIdea =>
+      _t('feedbackFormIdea', 'I have an idea');
+  static String get feedbackFormText =>
+      _t('feedbackFormText', 'What do you want to tell us?');
+  static String feedbackFormCount(int count, int max) => _f(
+    'feedbackFormCount',
+    '{count} of {max} characters',
+    {'count': count, 'max': max},
+  );
+  static String feedbackFormTooLong(int count, int max) => _f(
+    'feedbackFormTooLong',
+    'Too long: {count} of {max} characters. Shorten it, or send it by e-mail.',
+    {'count': count, 'max': max},
+  );
+  static String get feedbackFormEmail =>
+      _t('feedbackFormEmail', 'Your e-mail (only if you want an answer)');
+  static String get feedbackFormBadEmail => _t(
+    'feedbackFormBadEmail',
+    'Check the e-mail address, or leave it empty.',
+  );
+  static String get feedbackFormDetails =>
+      _t('feedbackFormDetails', 'Also send the app version and phone model');
+  static String get feedbackFormPrivate => _t(
+    'feedbackFormPrivate',
+    'It goes to the developer and is not public. Do not write anything secret.',
+  );
+  static String get feedbackFormAi => _t(
+    'feedbackFormAi',
+    'We may let an AI helper (Claude from Anthropic) read it.',
+  );
+  static String get feedbackFormPrivacy =>
+      _t('feedbackFormPrivacy', 'Privacy policy');
+  static String get feedbackFormSend => _t('feedbackFormSend', 'Send');
+  static String get feedbackFormNeedText =>
+      _t('feedbackFormNeedText', 'Write something first.');
+  static String get feedbackFormSending =>
+      _t('feedbackFormSending', 'Sending…');
+  static String get feedbackFormRetry => _t('feedbackFormRetry', 'Try again');
+  static String get feedbackFormMail =>
+      _t('feedbackFormMail', 'Write an e-mail instead');
+  static String get feedbackFormLater => _t(
+    'feedbackFormLater',
+    'We cannot receive this right now. Your text is saved.',
+  );
+  static String get feedbackFormNoAnswer => _t(
+    'feedbackFormNoAnswer',
+    'We got no answer. Your text is saved. Check the connection and try again. It is safe to try again without changing anything.',
+  );
+  static String feedbackFormMaybeSent(String code) => _f(
+    'feedbackFormMaybeSent',
+    'If it did reach us, the code is {code}.',
+    {'code': code},
+  );
+  static String get feedbackFormFull => _t(
+    'feedbackFormFull',
+    'We cannot take more today. Your text is saved. Try again tomorrow.',
+  );
+  static String get feedbackFormRefused => _t(
+    'feedbackFormRefused',
+    'The app cannot send this. Your text is saved. Send it by e-mail instead.',
+  );
+  static String get feedbackFormNotSaved => _t(
+    'feedbackFormNotSaved',
+    'Your phone could not save the text, so it was not sent. Free some space, or send it by e-mail.',
+  );
+  static String get feedbackFormUnsaved => _t(
+    'feedbackFormUnsaved',
+    'Your phone cannot save this text now. Copy it before you leave this page.',
+  );
+  static String get feedbackFormDelete =>
+      _t('feedbackFormDelete', 'Delete this draft');
+  static String get feedbackFormDeleted =>
+      _t('feedbackFormDeleted', 'The draft is deleted.');
+  static String get feedbackFormNotDeleted => _t(
+    'feedbackFormNotDeleted',
+    'The draft could not be deleted. Try again.',
+  );
+  static String get feedbackFormSent =>
+      _t('feedbackFormSent', 'Thank you. We have got it.');
+  static String get feedbackFormCode => _t('feedbackFormCode', 'Your code is:');
+  static String get feedbackFormLastCode =>
+      _t('feedbackFormLastCode', 'We got your last message. Its code is:');
+  static String get feedbackFormKeep => _t(
+    'feedbackFormKeep',
+    'Keep this code. You need it if you want us to delete your message later.',
+  );
+  static String get feedbackFormCopy => _t('feedbackFormCopy', 'Copy the code');
+  static String get feedbackFormCopied =>
+      _t('feedbackFormCopied', 'The code is copied.');
 
   /// About: the version of the app, as in "0.2.1 (2026)".
   static String aboutVersion(String version) =>
@@ -1401,6 +1539,16 @@ abstract final class Strings {
       _f('wishRemoveFor', 'Take {name} off my wishlist', {'name': name});
 
   // Mug detail: marks, value and copies.
+
+  /// Who took the catalog picture. The pictures are cut out, and CC BY asks
+  /// that a change is named.
+  static String photoCreditName(String name) => _f(
+    'photoCreditName',
+    'Photo: {name}. Background removed.',
+    {'name': name},
+  );
+  static String get photoCreditNobody =>
+      _t('photoCreditNobody', 'Photo: a collector. Background removed.');
 
   /// Label of the note field on the mug detail screen.
   static String get detailNote => _t('detailNote', 'My note');
@@ -1580,6 +1728,13 @@ abstract final class Strings {
   /// The button on a sticky note that puts a removed mug back.
   static String get undo => _t('undo', 'Undo');
 
+  /// The slip whose one Undo takes back several changes (2 or more).
+  static String undoChanges(int count) => _f(
+    'undoChanges',
+    'Undo takes back {count} changes.',
+    {'count': '$count'},
+  );
+
   // The mug page in words.
 
   /// The state of a mug that is not owned, on its page.
@@ -1656,6 +1811,18 @@ abstract final class Strings {
   static String get captureHint =>
       _t('captureHint', 'Point the print at the camera, handle to the right.');
 
+  /// A zoom button on the capture screen: "1x", "2x".
+  static String zoomTimes(double times) {
+    final n = times.toStringAsFixed(1).replaceFirst('.0', '');
+    return _f('zoomTimes', '{times}x', {
+      'times': L10n.language == 'en' ? n : n.replaceFirst('.', ','),
+    });
+  }
+
+  /// What a screen reader says for a zoom button, with [zoomTimes].
+  static String zoomSpoken(String times) =>
+      _f('zoomSpoken', 'Zoom {times}', {'times': times});
+
   /// Label of the round shutter button.
   static String get captureShutter => _t('captureShutter', 'Take photo');
 
@@ -1707,6 +1874,15 @@ abstract final class Strings {
   static String get photoRemoveBodyAlone =>
       _t('photoRemoveBodyAlone', 'The photo is deleted from this phone.');
 
+  /// Button on the page of a mug with the user's own photo.
+  static String get photoShare => _t('photoShare', 'Share my photo');
+
+  /// Under the buttons when the picture could not be shared.
+  static String get photoShareFailed => _t(
+    'photoShareFailed',
+    'The photo could not be shared. Check that the phone has free space, then try again.',
+  );
+
   /// Confirm button of the remove dialog.
   static String get photoRemoveConfirm => _t('photoRemoveConfirm', 'Remove');
 
@@ -1746,7 +1922,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (my photo).
   static String get photoGettingReady => _t(
     'photoGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can use the photo as it is.',
+    'Google Play is fetching a part of the camera. This needs internet. Meanwhile you can use the photo as it is.',
   );
 
   /// The cutout took too long (the model may still be downloading).
@@ -1875,7 +2051,7 @@ abstract final class Strings {
   /// Google Play is still fetching what cuts the mug out (the camera).
   static String get scanGettingReady => _t(
     'scanGettingReady',
-    'The camera is getting ready. This needs internet. Meanwhile you can find the mug by name. Add your photo on the page of the mug.',
+    'Google Play is fetching a part of the camera. This needs internet. Meanwhile, find the mug by name.',
   );
 
   /// The cutout failed on this photo.
@@ -1888,7 +2064,7 @@ abstract final class Strings {
   /// A gallery photo was picked while the camera was getting ready.
   static String get scanPhotoWaits => _t(
     'scanPhotoWaits',
-    'The camera is getting ready. This needs internet. We look at your photo as soon as the camera is ready.',
+    'Google Play is fetching a part of the camera. This needs internet. Then we look at your photo.',
   );
 
   /// The gallery could not be opened from the scan screen.

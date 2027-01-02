@@ -3,9 +3,11 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
 import '../logic/rgba_image.dart';
+import 'pack_image_provider.dart';
 
 /// Reads and decodes image files. The file read is async I/O and the decoding
 /// runs on worker threads, so none of it blocks the UI thread. Camera photos
@@ -64,6 +66,32 @@ Future<RgbaImage> readScaled(File file, {required int maxSide}) async {
   }
 }
 
+/// The straight RGBA pixels of [image], with its long side at most [maxSide], as
+/// the phone decodes them. Null when the engine has to: no decoder on this phone,
+/// or a picture that is no file, pack entry or bytes. Throws if the phone cannot
+/// decode it.
+Future<RgbaImage?> pixelsByPhone(
+  ImageProvider image, {
+  required int maxSide,
+}) async {
+  if (!nativeDecoding) return null;
+  return switch (image) {
+    FileImage(:final file) => _nativeRgba({
+      'path': file.path,
+      'maxSide': maxSide,
+    }),
+    PackImageProvider(:final reader, :final name, :final read) => _nativeRgba({
+      'bytes': await read(reader, name),
+      'maxSide': maxSide,
+    }),
+    MemoryImage(:final bytes) => _nativeRgba({
+      'bytes': bytes,
+      'maxSide': maxSide,
+    }),
+    _ => null,
+  };
+}
+
 /// As [readScaled], as the bytes of a PNG.
 Future<Uint8List> readScaledPng(File file, {required int maxSide}) async {
   final png = await _native<Uint8List>('png', {
@@ -107,10 +135,14 @@ Future<ui.Image> decodeScaled(File file, {required int maxSide}) async {
   }
 }
 
-/// The width and height of the image in [file], as the engine reads it (EXIF
-/// rotation applied). Throws if it is not an image. Not for a HEIC on Android:
-/// the engine decodes all of it first.
+/// The width and height of the image in [file], without decoding it on Android
+/// 9 and newer. There the two may be swapped for a turned photo; elsewhere the
+/// engine reads them, EXIF rotation applied. Throws if it is not an image.
 Future<(int, int)> readImageSize(File file) async {
+  final size = await _native<Map<Object?, Object?>>('size', {
+    'path': file.path,
+  });
+  if (size != null) return (size['width']! as int, size['height']! as int);
   final buffer = await ui.ImmutableBuffer.fromUint8List(
     await file.readAsBytes(),
   );

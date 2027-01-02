@@ -99,7 +99,9 @@ class ScanSummaryScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
             child: PencilButton(
               key: const ValueKey('scan-summary-close'),
-              onPressed: () => AppRoutes.back(context),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushNamedAndRemoveUntil(AppRoutes.shelf, (_) => false),
               label: Strings.scanSummaryClose,
             ),
           ),

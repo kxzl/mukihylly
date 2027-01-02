@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/config.dart';
 import 'package:mukihylly/data/collection_file.dart';
 import 'package:mukihylly/data/collection_store.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
@@ -20,12 +21,14 @@ import 'package:mukihylly/ui/book/book.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
 import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/routes.dart';
+import 'package:mukihylly/ui/screens/feedback_screen.dart';
 import 'package:mukihylly/ui/screens/settings/setting_segments.dart';
 import 'package:mukihylly/ui/ui_scale.dart';
 
 import '../helpers/bundled_fonts.dart';
 import '../helpers/fake_camera_gateway.dart';
 import '../helpers/fake_catalog.dart';
+import '../helpers/fake_outbox.dart';
 import '../helpers/fake_pipeline.dart';
 import '../helpers/fixture_catalog.dart';
 
@@ -91,9 +94,21 @@ final routes = <String, String>{
   'my mugs': AppRoutes.myMugs,
   'scenery': AppRoutes.scenery,
   'about': AppRoutes.about,
+  'feedback': AppRoutes.feedback,
 };
 
 void main() {
+  // A build with the feedback form, on a fake outbox.
+  setUp(() {
+    AppConfig.debugRelayUrl = Uri.parse('https://relay.example');
+    FeedbackScreen.debugOutbox = FakeOutbox();
+    answerPhoneModel();
+  });
+  tearDown(() {
+    AppConfig.debugRelayUrl = null;
+    FeedbackScreen.debugOutbox = null;
+  });
+
   tearDown(() => L10n.setLanguage('en'));
 
   group('the setting', () {

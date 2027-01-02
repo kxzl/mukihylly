@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/config.dart';
 import 'package:mukihylly/app.dart';
+import 'package:mukihylly/data/catalog_images.dart';
 import 'package:mukihylly/data/capture_diagnostics.dart';
 import 'package:mukihylly/data/frame_analyzer.dart';
 import 'package:mukihylly/data/photo_pipeline.dart';
@@ -28,6 +29,7 @@ import 'package:mukihylly/ui/pencil/pencil.dart';
 import 'package:mukihylly/ui/screens/scan_screen.dart';
 import 'package:mukihylly/ui/widgets/whole_name.dart';
 
+import '../../helpers/one_picture.dart';
 import '../../helpers/fake_camera_gateway.dart';
 import '../../helpers/fake_catalog.dart';
 import '../../helpers/fake_pipeline.dart';
@@ -250,6 +252,7 @@ Future<Rig> openLive(
   Future<File?> Function()? pickPhoto,
   bool scripted = false,
   Catalog? catalog,
+  CatalogImages? images,
 }) async {
   final docs = Directory.systemTemp.createTempSync('scan-live');
   addTearDown(() => docs.deleteSync(recursive: true));
@@ -283,6 +286,7 @@ Future<Rig> openLive(
         frameAnalyzer: segmenter == null || scripted ? (_) => analyzer : null,
       ),
       matcher: matcher,
+      images: images,
     ),
   );
   await tester.pumpAndSettle();
@@ -571,7 +575,7 @@ void main() {
               region: const FrameRegion(0, 0, 1, 1),
             ),
           ),
-        ]);
+        ], images: pictures ? picturesOf({'alpha'}) : null);
         await rig.feed(tester, 1600);
         await addOwn(tester, 'alpha');
         await pumpUntil(
@@ -995,6 +999,29 @@ void main() {
       await rig.feed(tester, 1600);
       await pick(tester, rig, 'alpha');
       await rig.feed(tester, 6000);
+      expect(strip, findsNothing);
+      expect(find.text(Strings.scanNext), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('one missed look at a mug left standing frees nothing', (
+      tester,
+    ) async {
+      var missNext = false;
+      FrameOutcome look() {
+        if (!missNext) return matched(run('alpha'));
+        missNext = false;
+        return const FrameEmpty(FrameTimings(), 'refused');
+      }
+
+      final rig = await openLive(tester, [look]);
+      await rig.feed(tester, 1600);
+      await pick(tester, rig, 'alpha');
+      await rig.feed(tester, 800);
+      // The next look, the slow recheck of the still scene, misses the mug.
+      missNext = true;
+      await rig.feed(tester, 10000);
+      expect(missNext, isFalse, reason: 'the miss happened');
       expect(strip, findsNothing);
       expect(find.text(Strings.scanNext), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
@@ -2136,11 +2163,32 @@ void main() {
       await tester.pump(const Duration(seconds: 9));
     });
 
+    testWidgets('with no pictures on the phone it names none', (tester) async {
+      AppConfig.debugCatalogPictures = true;
+      addTearDown(() => AppConfig.debugCatalogPictures = null);
+      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      rig.pipeline.result = FakePipeline.refused();
+      await rig.feed(tester, 1600);
+      await addOwn(tester, 'alpha');
+      await pumpUntil(
+        tester,
+        () => find
+            .text(Strings.scanOwnPhotoFailedNoPicture)
+            .evaluate()
+            .isNotEmpty,
+        reason: 'the notice',
+      );
+      expect(find.text(Strings.scanOwnPhotoFailed), findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+    });
+
     for (final how in ['the bake', 'the save']) {
       testWidgets('$how fails: the mug is added, and it says so', (
         tester,
       ) async {
-        final rig = await openLive(tester, [always(matched(run('alpha')))]);
+        final rig = await openLive(tester, [
+          always(matched(run('alpha'))),
+        ], images: picturesOf({'alpha'}));
         if (how == 'the bake') {
           rig.pipeline.result = FakePipeline.refused();
         } else {
@@ -2212,7 +2260,9 @@ void main() {
     testWidgets('Done stays on the page when the bake it waits for fails', (
       tester,
     ) async {
-      final rig = await openLive(tester, [always(matched(run('alpha')))]);
+      final rig = await openLive(tester, [
+        always(matched(run('alpha'))),
+      ], images: picturesOf({'alpha'}));
       rig.pipeline
         ..result = FakePipeline.refused()
         ..bakeDelay = const Duration(seconds: 1);

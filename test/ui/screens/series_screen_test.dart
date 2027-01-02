@@ -540,6 +540,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a second page of the same mug: the first one shows what was '
+        'written on the second', (tester) async {
+      final store = await _open(
+        tester,
+        route: AppRoutes.mug('h3'),
+        entries: {
+          'h3': CollectionEntry(
+            mark: Mark.owned,
+            added: DateTime(2026, 12, 1),
+            note: 'abc',
+            value: 10,
+          ),
+        },
+      );
+      await _tap(tester, _key('whole-series'));
+      await _tap(tester, _mug(3));
+      await tester.enterText(_key('note-input').last, 'abc, box is torn');
+      await tester.enterText(_key('value-input').last, '40');
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      String shown(String key) => tester
+          .widget<EditableText>(
+            find.descendant(
+              of: _key(key),
+              matching: find.byType(EditableText),
+              matchRoot: true,
+            ),
+          )
+          .controller
+          .text;
+      expect(shown('note-input'), 'abc, box is torn');
+      expect(shown('value-input'), '40');
+      await tester.enterText(_key('note-input'), '${shown('note-input')}!');
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(store.value.entryOf('h3')!.note, 'abc, box is torn!');
+      expect(store.value.entryOf('h3')!.value, 40);
+    });
+
     testWidgets('Find: the line of a series the search names, and Back with '
         'the search kept', (tester) async {
       await _open(tester, route: AppRoutes.find);

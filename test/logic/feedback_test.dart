@@ -48,6 +48,17 @@ void main() {
     expect('$uri'.length, lessThan(2000));
   });
 
+  test('the e-mail takes what was written, with or without details', () {
+    final uri = feedbackMailUri(_full, text: 'Broken\nhere & there');
+    expect(
+      uri.queryParameters['body'],
+      startsWith('Broken\r\nhere & there\r\n\r\nAbout the app and phone'),
+    );
+    expect(uri.queryParameters['body'], endsWith('Text size: 115 %'));
+    final bare = feedbackMailUri(_full, text: 'Broken', withDetails: false);
+    expect(bare.queryParameters, {'subject': 'Mukihylly', 'body': 'Broken'});
+  });
+
   test('a missing detail leaves its line and box out', () {
     final body = feedbackMailUri(_bare).queryParameters['body']!;
     expect(body, isNot(contains('App version')));

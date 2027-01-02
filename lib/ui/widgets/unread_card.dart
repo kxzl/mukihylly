@@ -19,7 +19,10 @@ final Expando<bool> _hidden = Expando<bool>('unreadCardHidden');
 /// stays, past restarts too, until they are brought back or it is put away,
 /// which deletes nothing. Takes no room otherwise.
 class UnreadCard extends StatefulWidget {
-  const UnreadCard({super.key});
+  const UnreadCard({super.key, this.stays = false});
+
+  /// No button to put the card away: the page under it needs it.
+  final bool stays;
 
   @override
   State<UnreadCard> createState() => _UnreadCardState();
@@ -74,8 +77,10 @@ class _UnreadCardState extends State<UnreadCard> {
     return ListenableBuilder(
       listenable: status,
       builder: (_, _) {
-        final locked = store.readOnly;
-        if (locked ? _hidden[store] ?? false : !status.unreadNotice) {
+        final locked = store.staysReadOnly;
+        if (locked
+            ? !widget.stays && (_hidden[store] ?? false)
+            : !status.unreadNotice) {
           return const SizedBox.shrink();
         }
         return _card(status, locked: locked);
@@ -118,20 +123,21 @@ class _UnreadCardState extends State<UnreadCard> {
                 maxLines: 3,
                 onPressed: () => _bringBack(aside),
               ),
-            PencilButton(
-              key: const ValueKey('unread-hide'),
-              label: Strings.unreadCardHide,
-              primary: false,
-              index: 1,
-              maxLines: 3,
-              onPressed: () {
-                if (locked) {
-                  setState(() => _hidden[store] = true);
-                } else {
-                  status.setUnreadNotice(false);
-                }
-              },
-            ),
+            if (!widget.stays)
+              PencilButton(
+                key: const ValueKey('unread-hide'),
+                label: Strings.unreadCardHide,
+                primary: false,
+                index: 1,
+                maxLines: 3,
+                onPressed: () {
+                  if (locked) {
+                    setState(() => _hidden[store] = true);
+                  } else {
+                    status.setUnreadNotice(false);
+                  }
+                },
+              ),
           ],
         ),
       ),

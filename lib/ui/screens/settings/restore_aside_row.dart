@@ -88,7 +88,7 @@ class _RestoreAsideRowState extends State<RestoreAsideRow> {
   Widget build(BuildContext context) {
     final aside = _aside;
     final store = CollectionScope.storeOf(context);
-    final notice = store.readOnly
+    final notice = store.staysReadOnly
         ? Strings.collectionLocked(moveFailed: store.moveFailed)
         : store.keptBadFile
         ? Strings.collectionSetAside

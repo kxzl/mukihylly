@@ -11,7 +11,8 @@ class ImagePackState {
     this.downloading = false,
     this.received = 0,
     this.total,
-    this.error,
+    this._error,
+    this.errorText,
     this.failure,
   });
 
@@ -26,7 +27,12 @@ class ImagePackState {
   final int? total;
 
   /// A message for the user if the last download or check failed.
-  final String? error;
+  String? get error => errorText?.call() ?? _error;
+  final String? _error;
+
+  /// [error] as a text that is looked up when it is read, so it follows a
+  /// change of language.
+  final String Function()? errorText;
 
   /// Why the last download failed, or null.
   final DownloadFailure? failure;
@@ -44,7 +50,7 @@ class ImagePackState {
     bool? downloading,
     int? received,
     int? total,
-    String? error,
+    String Function()? errorText,
   }) => ImagePackState(
     installedVersion: clearInstalled
         ? null
@@ -52,7 +58,8 @@ class ImagePackState {
     downloading: downloading ?? this.downloading,
     received: received ?? this.received,
     total: total ?? this.total,
-    error: error ?? this.error,
+    error: _error,
+    errorText: errorText ?? this.errorText,
     failure: failure,
   );
 }

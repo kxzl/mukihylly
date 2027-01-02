@@ -207,6 +207,8 @@ class _MyPhotoScreenState extends State<MyPhotoScreen>
         settings: const RouteSettings(name: '/photo/camera'),
         builder: (_) => CaptureScreen(
           gateway: camera,
+          openingText: Strings.captureOpening,
+          hintText: Strings.captureHint,
           diagnostics: services.diagnostics,
           pickPhoto: services.pickPhoto,
           discardPhoto: services.discardPhoto,

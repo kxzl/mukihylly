@@ -98,7 +98,7 @@ class _SeriesScreenState extends State<SeriesScreen> {
     final store = CollectionScope.storeOf(context);
     // The saved mugs could not be read: which ones the user has is not known,
     // so the page does not say that any is missing.
-    final unknown = store.readOnly && !store.moveFailed;
+    final unknown = store.marksUnknown;
     final owned = _mugs.where((m) => collection.isOwned(m.id)).length;
     final missing = _mugs.length - owned;
     if (missing > 0) _signs = true;

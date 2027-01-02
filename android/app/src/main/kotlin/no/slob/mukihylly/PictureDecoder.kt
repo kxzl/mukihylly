@@ -27,6 +27,8 @@ import java.util.concurrent.RejectedExecutionException
  * reads the pixels back from the graphics chip, which can freeze a phone (flutter/flutter#186573).
  *
  * The source is "path" or "bytes". "rgba" answers with straight (not premultiplied) pixels, "png" with a PNG of them.
+ * "size" answers with the width and height of the picture at "path", from its header: nothing is decoded, and they
+ * may be swapped for a turned photo.
  * Before Android 9 there is no [ImageDecoder]: the answer is null, and Dart lets Flutter do it. Flutter draws without
  * Vulkan there, and cannot read HEIC at all.
  */
@@ -34,7 +36,7 @@ class PictureDecoder(private val worker: ExecutorService) {
     private val main = Handler(Looper.getMainLooper())
 
     fun handle(call: MethodCall, result: MethodChannel.Result) {
-        if (call.method != "rgba" && call.method != "png") {
+        if (call.method != "rgba" && call.method != "png" && call.method != "size") {
             result.notImplemented()
             return
         }
@@ -43,6 +45,10 @@ class PictureDecoder(private val worker: ExecutorService) {
             return
         }
         val path = call.argument<String>("path")
+        if (call.method == "size") {
+            size(path, result)
+            return
+        }
         val bytes = call.argument<ByteArray>("bytes")
         val maxSide = call.argument<Int>("maxSide") ?: 0
         if ((path == null) == (bytes == null) || maxSide <= 0) {
@@ -65,6 +71,27 @@ class PictureDecoder(private val worker: ExecutorService) {
                     }
                     main.post { send(answer, result) }
                 } catch (e: Throwable) { // OutOfMemoryError included: a failed picture, not a dead app
+                    main.post { result.error("failed", "${e.javaClass.simpleName}: ${e.message}", null) }
+                }
+            }
+        } catch (e: RejectedExecutionException) {
+            result.error("failed", "The activity is closing", null)
+        }
+    }
+
+    private fun size(path: String?, result: MethodChannel.Result) {
+        if (path == null) {
+            result.error("bad_args", "path", null)
+            return
+        }
+        try {
+            worker.execute {
+                try {
+                    val bounds = boundsOf(path)
+                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("No picture")
+                    val answer = mapOf("width" to bounds.outWidth, "height" to bounds.outHeight)
+                    main.post { result.success(answer) }
+                } catch (e: Throwable) {
                     main.post { result.error("failed", "${e.javaClass.simpleName}: ${e.message}", null) }
                 }
             }

@@ -67,6 +67,19 @@ void main() {
     );
   });
 
+  test('the size is read from the header, on Android 9 and newer only', () {
+    final handle = function('handle');
+    expect(
+      handle.indexOf('size(path, result)'),
+      greaterThan(handle.indexOf('result.success(null)')),
+    );
+    final body = function('size');
+    expect(body, contains('boundsOf(path)'));
+    expect(body, isNot(contains('decode')));
+    expect(kotlin, contains('private fun boundsOf'));
+    expect(kotlin, contains('inJustDecodeBounds = true'));
+  });
+
   test('no memory is a failed picture, also while it is sent', () {
     expect(function('handle'), contains('catch (e: Throwable)'));
     expect(function('send'), contains('catch (e: OutOfMemoryError)'));

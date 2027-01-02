@@ -400,6 +400,8 @@ const Map<String, String> stringsNb = {
   'captureError': 'Kameraet fungerte ikke. Lukk denne siden og prøv igjen.',
   'photoAdd': 'Legg til bildet mitt',
   'photoReplace': 'Ta nytt bilde',
+  'photoShare': 'Del bildet mitt',
+  'photoShareFailed': 'Bildet kunne ikke deles. Sjekk at telefonen har ledig plass, og prøv igjen.',
   'photoRemove': 'Fjern bildet mitt',
   'photoRemoveTitle': 'Fjerne bildet ditt?',
   'photoRemoveBody':

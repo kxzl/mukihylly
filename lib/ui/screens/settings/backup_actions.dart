@@ -169,7 +169,14 @@ class _WorkingNoteState extends State<_WorkingNote> {
   void initState() {
     super.initState();
     widget.work.then((failure) {
-      if (mounted) Navigator.of(context).pop(failure);
+      if (!mounted) return;
+      // Its own route only: a question may have opened over the note.
+      final route = ModalRoute.of(context)!;
+      if (route.isCurrent) {
+        Navigator.of(context).pop(failure);
+      } else if (route.isActive) {
+        Navigator.of(context).removeRoute<Object?>(route, failure);
+      }
     });
   }
 
@@ -186,7 +193,7 @@ class _WorkingNoteState extends State<_WorkingNote> {
 void _error(
   BuildContext context,
   String message, {
-  required SlipTopic about,
+  required SlipTopic? about,
   VoidCallback? again,
 }) {
   if (!context.mounted) return;
@@ -270,7 +277,8 @@ Future<void> finishLatePick(BuildContext context) async {
       _error(
         context,
         damaged ? Strings.saveDamaged : Strings.exportFailed,
-        about: SlipTopic.copy,
+        // No other copy that works makes a damaged one good.
+        about: damaged ? null : SlipTopic.copy,
         again: () => exportBackup(context, onPhone: true),
       );
     case LateFolder(:final folder?):
@@ -334,7 +342,11 @@ Future<void> exportBackup(BuildContext context, {bool onPhone = false}) async {
   final note = await page.note();
   if (note == null || !note.mounted) return;
   if (isError) {
-    _error(note, message, about: SlipTopic.copy);
+    _error(
+      note,
+      message,
+      about: message == Strings.saveDamaged ? null : SlipTopic.copy,
+    );
   } else {
     if (made) StickyNoteToast.settle(note, SlipTopic.copy);
     StickyNoteToast.show(note, message: message);

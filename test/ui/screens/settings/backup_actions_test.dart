@@ -921,6 +921,59 @@ void main() {
       });
     }
 
+    testWidgets('a question over the working note stays open, and the note '
+        'goes with its result', (tester) async {
+      final (store, backup) = await pumpSettings(tester);
+      final restoring = backup.restoring = Completer<void>();
+      bool? back;
+      unawaited(_bringBack(tester, store).then((b) => back = b));
+      await tester.pump(const Duration(seconds: 1));
+      unawaited(
+        showPencilDialog<void>(
+          tester.element(find.byType(PencilButton).first),
+          builder: (_) => const PencilNoteDialog(title: 'On top'),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      restoring.completeError(const FileSystemException('no'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('On top'), findsOneWidget);
+      expect(find.text(Strings.importWorking), findsNothing);
+      expect(back, isFalse);
+      expect(
+        find.textContaining(Strings.restoreAsideFailed),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 15));
+    });
+
+    for (final late in [false, true]) {
+      testWidgets('that a copy may be damaged stays when another works'
+          '${late ? ', told after a restart' : ''}', (tester) async {
+        final (_, backup) = await pumpSettings(tester, onPhone: true);
+        await _removeB(tester);
+        final context = tester.element(find.byType(PencilButton).first);
+        if (late) {
+          backup.late = const LateSave(done: false, damaged: true);
+          await finishLatePick(context);
+        } else {
+          backup.saveError = PlatformException(code: 'damaged');
+          await exportBackup(context, onPhone: true);
+        }
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.textContaining(Strings.saveDamaged), findsOneWidget);
+
+        await exportBackup(context);
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(backup.exports, 1);
+        expect(find.textContaining(Strings.saveDamaged), findsOneWidget);
+        await tester.pump(const Duration(seconds: 15));
+      });
+    }
+
     testWidgets('writes the backup and shares it', (tester) async {
       final (_, backup) = await pumpSettings(tester);
 

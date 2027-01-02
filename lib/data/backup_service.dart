@@ -454,13 +454,15 @@ class BackupService {
         store.updateSettings((s) => s.keepingEarned(phone));
         await store.flush();
       });
+      // Still busy, as an import is: a file picked late asks its question only
+      // when this is done.
+      final m = migrator;
+      if (m != null) {
+        await m.heal();
+        unawaited(m.run());
+      }
     } finally {
       busy = false;
-    }
-    final m = migrator;
-    if (m != null) {
-      await m.heal();
-      unawaited(m.run());
     }
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -222,6 +223,27 @@ void main() {
     expect(store.value.entries['a']!.photo, 'photos/a.webp');
     expect(s.busy, isFalse);
   });
+
+  test('a restore stays busy until the photo links are repaired', () async {
+    putAside(
+      '{"schema":2,"entries":{"a":{"mark":"owned","added":"2026-12-01"}}}',
+    );
+    final store = newStore();
+    await store.load();
+    final migrator = _SlowHeal(
+      collection: store,
+      photos: PhotoStore(documents),
+    );
+    final s = service(store, migrator: migrator);
+
+    final restoring = s.restoreSetAside((await store.newestSetAside())!);
+    await migrator.asked.future;
+
+    expect(s.busy, isTrue);
+    migrator.gate.complete();
+    await restoring;
+    expect(s.busy, isFalse);
+  });
 }
 
 /// A collection file that always fails to read with an I/O error.
@@ -230,4 +252,22 @@ class _Unreadable extends CollectionFile {
 
   @override
   Future<String?> read() async => throw const FileSystemException('I/O error');
+}
+
+/// A migrator whose repair waits for [gate].
+class _SlowHeal extends PhotoMigrator {
+  _SlowHeal({required super.collection, required super.photos});
+
+  final asked = Completer<void>();
+  final gate = Completer<void>();
+
+  @override
+  Future<int> heal() async {
+    asked.complete();
+    await gate.future;
+    return 0;
+  }
+
+  @override
+  Future<int> run() async => 0;
 }

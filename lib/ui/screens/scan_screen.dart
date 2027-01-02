@@ -317,6 +317,9 @@ class _ScanScreenState extends State<ScanScreen>
 
   /// The size of the view the outline is drawn in, from the last layout.
   Size? _view;
+
+  /// Where the outline lies in [_view]: the looks are cut out there.
+  Rect? _outline;
   bool _streamOn = false;
   bool _syncing = false;
   int _inFlight = 0;
@@ -774,7 +777,11 @@ class _ScanScreenState extends State<ScanScreen>
     // The outline is mapped with the preview's own shape: that is what the
     // user sees it on. (The frame and the preview should have the same shape;
     // the first frame of a stream logs both.)
-    final region = OutlineGeometry.outlineRegion(view, _camera.previewAspect);
+    final region = OutlineGeometry.outlineRegion(
+      view,
+      _camera.previewAspect,
+      outline: _outline,
+    );
     if (!_loggedView) {
       _loggedView = true;
       diagnostics?.event(
@@ -1100,10 +1107,12 @@ class _ScanScreenState extends State<ScanScreen>
   /// outline for a [shot], else the middle.
   Future<Uint8List> _squareOf(File photo, {required bool shot}) {
     final view = _view;
+    final outline = _outline;
     return widget.services.pipeline.squareCrop(
       photo,
       region: shot && view != null
-          ? (aspect) => OutlineGeometry.outlineRegion(view, aspect)
+          ? (aspect) =>
+                OutlineGeometry.outlineRegion(view, aspect, outline: outline)
           : null,
     );
   }
@@ -1757,6 +1766,9 @@ class _ScanScreenState extends State<ScanScreen>
     // would cover; its clock is held meanwhile ([_holdUndo]).
     final showUndo = undoMug != null && _choices == null && !_searching;
     var status = _status;
+    // While the camera opens there is one thing to read: why it asks, or what
+    // became of a photo.
+    final openingSays = _working || fetchingPhoto.value || _notice != null;
     final chip = showUndo
         ? Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.m),
@@ -1769,13 +1781,8 @@ class _ScanScreenState extends State<ScanScreen>
     final chipInList = chip != null && listed;
     if (listed && _notice == null && _offReason == null) status = null;
     final base = switch (phase) {
-      CameraPhase.failed => const SizedBox.shrink(),
-      CameraPhase.opening => const CameraOpening(),
-      _ => _Viewfinder(
-        gateway: _camera,
-        locked: _pill == ScanPill.looking || _pill == ScanPill.done,
-        onSize: (size) => _view = size,
-      ),
+      CameraPhase.failed || CameraPhase.opening => const SizedBox.shrink(),
+      _ => _Viewfinder(gateway: _camera, onSize: (size) => _view = size),
     };
     // With the camera off, that it is getting ready is beside the point.
     final offNote =
@@ -1814,7 +1821,9 @@ class _ScanScreenState extends State<ScanScreen>
         ],
       ),
       CameraPhase.opening =>
-        status == null
+        !openingSays
+            ? const CameraOpening()
+            : status == null
             ? null
             : _StatusPill(text: status.$1, working: status.$2 && !_asking),
       _ => _Controls(
@@ -1856,9 +1865,21 @@ class _ScanScreenState extends State<ScanScreen>
           backgroundColor: colors.inkFixed,
           body: SafeArea(
             child: CustomMultiChildLayout(
-              delegate: _UnderBar(),
+              delegate: _UnderBar(
+                textFactor: UiScale.textFactorOf(context),
+                listed: _strip.isNotEmpty || _choices != null || _searching,
+                onOutline: (rect) => _outline = rect,
+              ),
               children: [
                 LayoutId(id: _Slot.view, child: base),
+                if (phase == CameraPhase.ready || phase == CameraPhase.taking)
+                  LayoutId(
+                    id: _Slot.outline,
+                    child: _Outline(
+                      locked:
+                          _pill == ScanPill.looking || _pill == ScanPill.done,
+                    ),
+                  ),
                 // Only in a phone test build; below the buttons and the undo chip.
                 if (diagnosticsReadout != null)
                   LayoutId(

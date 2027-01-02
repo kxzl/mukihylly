@@ -319,10 +319,13 @@ class _Outline extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IgnorePointer(
     child: LayoutBuilder(
-      builder: (context, box) => MugOutline(
-        width: box.maxWidth,
-        color: locked ? context.appColors.lamp : null,
-      ),
+      builder: (context, box) {
+        final colors = context.appColors;
+        return MugOutline(
+          width: box.maxWidth,
+          color: locked ? colors.lamp : null,
+        );
+      },
     ),
   );
 }

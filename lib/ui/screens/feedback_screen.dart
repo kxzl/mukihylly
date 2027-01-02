@@ -381,6 +381,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   Widget _form(BuildContext context, FeedbackDetails details) {
     final length = _text.text.runes.length;
+    final detailLines = feedbackDetailLines(details).join('\n');
+    final whoReads = '${Strings.feedbackFormPrivate} ${Strings.feedbackFormAi}';
     final email = _email.text.trim();
     final tooLong = length > maxReportText;
     final problem = switch (_answer) {
@@ -467,13 +469,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           Padding(
             padding: const EdgeInsets.only(left: AppSpacing.xl),
             child: Text(
-              feedbackDetailLines(details).join('\n'),
+              detailLines,
               style: _style(context),
             ),
           ),
         const SizedBox(height: AppSpacing.m),
         Text(
-          '${Strings.feedbackFormPrivate} ${Strings.feedbackFormAi}',
+          whoReads,
           style: _style(context),
         ),
         const SizedBox(height: AppSpacing.m),

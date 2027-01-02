@@ -78,13 +78,17 @@ class ScanAdder {
   /// first. A mug that already has a photo keeps it: a scan never replaces the
   /// user's own picture. A photo that cannot be saved does not stop the add.
   /// [cutout] false: [png] is the photo as it is (a square), not a cut-out.
+  /// [broughtBack] true: the entry was put back for this add, just before it,
+  /// from a removal still on offer. It is no new copy, and [undo] leaves the
+  /// mug with that entry.
   Future<ScanAdded> add(
     String mugId,
     Uint8List? png, {
     bool cutout = true,
+    bool broughtBack = false,
   }) async {
     final before = store.value.entryOf(mugId);
-    final copy = before != null && before.mark == Mark.owned;
+    final copy = !broughtBack && before != null && before.mark == Mark.owned;
     if (copy) {
       store.setDuplicates(mugId, before.duplicates + 1);
     } else {

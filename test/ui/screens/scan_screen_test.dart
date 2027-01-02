@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -19,9 +20,12 @@ import 'package:mukihylly/strings.dart';
 import 'package:mukihylly/ui/screens/find_screen.dart';
 import 'package:mukihylly/ui/screens/scanner_page.dart';
 import 'package:mukihylly/ui/capture_scope.dart';
+import 'package:mukihylly/ui/motion/sticky_note_toast.dart';
 import 'package:mukihylly/ui/routes.dart';
 import 'package:mukihylly/ui/screens/home_screen.dart';
+import 'package:mukihylly/ui/widgets/add_mug.dart';
 import 'package:mukihylly/ui/widgets/ghost_mug.dart';
+import 'package:mukihylly/ui/widgets/toggle_mark.dart';
 
 import '../../helpers/answers.dart';
 import '../../helpers/fake_camera_gateway.dart';
@@ -746,6 +750,146 @@ void main() {
       w.pipeline.result = const PhotoTimedOut();
       await shoot(tester);
       expect(find.text(Strings.scanSlow), findsOneWidget);
+    });
+  });
+
+  group('a removed mug scanned again', () {
+    CollectionEntry noted(Mark mark) => CollectionEntry(
+      mark: mark,
+      added: DateTime(2026, 12, 1),
+      everOwned: mark == Mark.owned,
+      duplicates: mark == Mark.owned ? 2 : 0,
+      note: 'for mum',
+      photo: mark == Mark.owned ? 'photos/alpha.png' : null,
+      photoAt: mark == Mark.owned ? 1 : null,
+    );
+
+    /// Removes [ids] from the shelf page, as its menu does.
+    Future<void> remove(WidgetTester tester, List<String> ids) async {
+      for (final id in ids) {
+        removeMark(tester.element(ghost), id);
+        await tester.pumpAndSettle();
+        final yes = find.text(Strings.photoRemoveConfirm);
+        if (yes.evaluate().isNotEmpty) {
+          await tester.tap(yes);
+          await tester.pumpAndSettle();
+        }
+      }
+    }
+
+    /// Opens the camera as the shelf's own camera buttons do: the note can lie
+    /// over the ghost mug.
+    Future<void> camera(WidgetTester tester) async {
+      unawaited(openCamera(tester.element(ghost)));
+      await tester.pumpAndSettle();
+      expect(shutter, findsOneWidget);
+    }
+
+    /// A shutter photo of [id], picked in the list. The removal's note lies
+    /// over most of the list's first row: tapped just above the note.
+    Future<void> scanWithNote(WidgetTester tester, String id) async {
+      await shoot(tester);
+      final row = tester.getRect(choice(id));
+      await tester.tapAt(row.topCenter + const Offset(0, 6));
+      await tester.pump();
+      await waitCount(tester, 1);
+      // The removal's note, if it is over, has sunk away.
+      await tester.pumpAndSettle();
+    }
+
+    File ownPhoto(World w) => File('${w.docs.path}/photos/alpha.png')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('mine');
+
+    for (final mark in Mark.values) {
+      testWidgets('while Undo is up gets the ${mark.name} entry back', (
+        tester,
+      ) async {
+        final old = noted(mark);
+        final w = await pumpScan(
+          tester,
+          matcher: ScriptedMatcher([sure('alpha')]),
+          entries: {'alpha': old},
+          openIt: false,
+        );
+        final photo = ownPhoto(w);
+        await remove(tester, ['alpha']);
+        await camera(tester);
+        expect(find.text(Strings.undo), findsOneWidget);
+        await scanWithNote(tester, 'alpha');
+
+        // No "one more copy?": the mug comes back as it was, now owned.
+        final back = w.store.value.entryOf('alpha')!;
+        expect(back.mark, Mark.owned);
+        expect(back.note, 'for mum');
+        expect(back.duplicates, old.duplicates);
+        if (mark == Mark.owned) {
+          expect(back, old);
+          expect(photo.readAsStringSync(), 'mine');
+        }
+        // The removal's own Undo is over.
+        expect(find.text(Strings.undo), findsOneWidget);
+        expect(undo, findsOneWidget);
+
+        await tester.tap(undo);
+        await tester.pumpAndSettle();
+        expect(w.store.value.entryOf('alpha'), old);
+        if (mark == Mark.owned) expect(photo.readAsStringSync(), 'mine');
+        await tester.pump(const Duration(seconds: 11));
+      });
+    }
+
+    testWidgets('another removal stays on offer', (tester) async {
+      final w = await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        entries: {'alpha': noted(Mark.owned), 'beta': owned()},
+        openIt: false,
+      );
+      ownPhoto(w);
+      await remove(tester, ['alpha', 'beta']);
+      await camera(tester);
+      await scanWithNote(tester, 'alpha');
+
+      expect(w.store.value.entryOf('alpha'), noted(Mark.owned));
+      expect(w.store.value.entryOf('beta'), isNull);
+      // The note now offers beta only; the chip has its own Undo.
+      await tester.tap(
+        find.descendant(
+          of: find.byType(StickyNoteToast),
+          matching: find.text(Strings.undo),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(w.store.value.entryOf('beta'), owned());
+      expect(w.store.value.entryOf('alpha'), noted(Mark.owned));
+      await tester.pump(const Duration(seconds: 11));
+    });
+
+    testWidgets('after Undo has gone is a new mug, without the note', (
+      tester,
+    ) async {
+      final w = await pumpScan(
+        tester,
+        matcher: ScriptedMatcher([sure('alpha')]),
+        entries: {'alpha': noted(Mark.owned)},
+        openIt: false,
+      );
+      await remove(tester, ['alpha']);
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+      await camera(tester);
+      await shoot(tester);
+      await waitCount(tester, 1);
+      await tester.pump();
+
+      final now = w.store.value.entryOf('alpha')!;
+      expect(now.note, isNull);
+      expect(now.duplicates, 0);
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(w.store.value.entryOf('alpha'), isNull);
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 

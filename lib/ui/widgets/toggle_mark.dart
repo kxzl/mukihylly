@@ -207,6 +207,41 @@ CollectionEntry? removedByNote(CollectionStore store, String mugId) {
   return _offered(store).where((c) => c.mugId == mugId).firstOrNull?.removed;
 }
 
+/// [mugId] is marked again while the slip has a change for it: what a removal
+/// took comes back, and that change is over. The others stay on offer. Returns
+/// the entry the removal took, or null.
+CollectionEntry? _endOffer(
+  BuildContext context,
+  CollectionStore store,
+  String mugId,
+) {
+  final offered = _offered(store);
+  final mine = offered.where((c) => c.mugId == mugId).firstOrNull;
+  if (mine == null) return null;
+  // Does nothing if the mug has a mark again.
+  final removed = mine.removed;
+  if (removed != null) store.restore(mugId, removed);
+  final others = _without(offered, mugId);
+  if (others.isEmpty) {
+    final offer = _offers[store]!;
+    offer.changes.clear();
+    offer.note.dismiss();
+  } else {
+    _offer(context, store, others);
+  }
+  return removed;
+}
+
+/// For an add that does not go through [toggleMark] (a scan): brings back the
+/// entry a "removed" note still up could put back on [mugId]. True when it did.
+bool bringBackRemoved(
+  BuildContext context,
+  CollectionStore store,
+  String mugId,
+) =>
+    removedByNote(store, mugId) != null &&
+    _endOffer(context, store, mugId) != null;
+
 /// Sets [mark] on the mug, or removes it if the mug already has that mark, and
 /// pins a sticky note. Setting a mark while the mug's "removed" note is still
 /// up brings the removed entry back first. Moving an owned mug to the wishlist
@@ -238,22 +273,7 @@ void toggleMark(
   // a mug that was on the shelf at the tap, not one removed on purpose.
   final before = store.value.entryOf(mugId);
   final wasOwned = before?.mark == Mark.owned;
-  final offered = _offered(store);
-  final mine = offered.where((c) => c.mugId == mugId).firstOrNull;
-  if (mine != null) {
-    // Does nothing if the mug has a mark again.
-    final removed = mine.removed;
-    if (removed != null) store.restore(mugId, removed);
-    // Marked again, so its change is over. The others stay on offer.
-    final others = _without(offered, mugId);
-    if (others.isEmpty) {
-      final offer = _offers[store]!;
-      offer.changes.clear();
-      offer.note.dismiss();
-    } else {
-      _offer(context, store, others);
-    }
-  }
+  final removed = _endOffer(context, store, mugId);
   store.mark(mugId, mark);
   if (store.saveFailed.value) {
     // The mark waits for the next try. Until one works, no note says it is in.
@@ -268,7 +288,7 @@ void toggleMark(
           store.unmark(mugId);
           // A mug marked again while its removal was on offer gets that
           // entry back: taking the add back must not lose note or photo.
-          final back = before ?? mine?.removed;
+          final back = before ?? removed;
           if (back != null) store.restore(mugId, back);
         };
   // While an Undo is on offer, a slip that only confirms is printed under it

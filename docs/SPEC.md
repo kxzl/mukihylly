@@ -615,7 +615,9 @@ page cannot be left. Its Undo ends when its time is out, when a mug page opens,
 when a note with another button takes its place, when another collection is swapped in, or when that broke off half way. A "Try again" button
 never takes it: that note is printed under it without the button. A mug page
 that opens takes away a note with a button, so it never covers the page's buttons; the "removed" note of that same mug
-turns into the page's own Undo. A mug's own photo file is never deleted while an Undo for it is on offer
+turns into the page's own Undo. A removed mug that is added again while its Undo is on offer, by a tap or by a scan,
+comes back with its whole entry (note, own photo, copies), not as a new mug or one more copy; Undo of that add leaves the
+entry as it was before the removal. Once the Undo is gone, it is a new mug. A mug's own photo file is never deleted while an Undo for it is on offer
 (`CollectionStore.undoHolds`, then `PhotoJanitor`, at least 45 s after the removal); if the app is killed, the removal
 counts.
 

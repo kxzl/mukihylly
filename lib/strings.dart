@@ -1452,6 +1452,16 @@ abstract final class Strings {
 
   // Mug detail: marks, value and copies.
 
+  /// Who took the catalog picture. The pictures are cut out, and CC BY asks
+  /// that a change is named.
+  static String photoCreditName(String name) => _f(
+    'photoCreditName',
+    'Photo: {name}. Background removed.',
+    {'name': name},
+  );
+  static String get photoCreditNobody =>
+      _t('photoCreditNobody', 'Photo: a collector. Background removed.');
+
   /// Fact label of the rough value from the catalog.
   static String get detailGuide => _t('detailGuide', 'Rough value');
 
@@ -1786,6 +1796,15 @@ abstract final class Strings {
   /// [photoRemoveBody] in a build with no catalog pictures.
   static String get photoRemoveBodyAlone =>
       _t('photoRemoveBodyAlone', 'The photo is deleted from this phone.');
+
+  /// Button on the page of a mug with the user's own photo.
+  static String get photoShare => _t('photoShare', 'Share my photo');
+
+  /// Under the buttons when the picture could not be shared.
+  static String get photoShareFailed => _t(
+    'photoShareFailed',
+    'The photo could not be shared. Check that the phone has free space, then try again.',
+  );
 
   /// Confirm button of the remove dialog.
   static String get photoRemoveConfirm => _t('photoRemoveConfirm', 'Remove');

@@ -28,7 +28,7 @@ MUST means it is in the first version. NICE means optional or later.
 | MUST | Per mug in the collection: estimated value, duplicates count, date added. Overview with total estimated value and counts |
 | MUST | Catalog with name, year, series, edition and a rough value range per mug |
 | MUST | New mugs reach the app without an app update (catalog manifest and hash, bundled snapshot, background refresh) |
-| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet |
+| MUST | All user data and photos stored on the device only. Backup export and import through the share sheet. A picture of the user's own photo can be shared the same way |
 | MUST | Guided capture: the user photographs their own mug with an outline overlay, auto shutter, on-device cutout and a normalized canvas |
 | MUST | Quick scan (side only): live camera with a mug outline; the app matches the side of the mug against the catalog on the device and shows the three likeliest mugs to tap, with their catalog pictures, saying which are already owned. "More" lists five, with the suggested price when the catalog has one. Nothing is added without a tap (owner, 2026-12-30). Base scanning is dropped (owner, 2026-12-18) |
 | MUST | Catalog images as a separate, optional image pack, with a remote kill switch and a fast way to remove one picture (section 4, Fan app safeguards) |
@@ -253,6 +253,19 @@ Made by the owner on 2026-12-03 unless noted.
   user was. Its "Add with the camera" also works before the camera's download (not on a phone with no camera
   services); "Find by name" on that download page then goes back to the same Find page.
 - **Mug page picture:** in full colour, owned or not; the words on the page say whether the mug is yours.
+- **Share my photo** (2027-01-01): on the page of an owned mug with the user's own photo, beside "Retake my photo"
+  (under it with large text). Never for a catalog picture: its image rights are not ours. The stored photo is drawn anew
+  on a paper-coloured square of 800 x 800 px (a cut-out at 640 px, a plain photo at 720 px) and saved as `my-mug.png` in
+  `<cache>/share_picture/`, then handed to the system share sheet (`share_plus`). The phone decodes the photo
+  (`PictureDecoder.kt` from Android 9, Flutter before that and on iOS) and plain Dart draws the square, so no picture is
+  read back from the graphics chip from Android 9 on. A photo of any size can be shared: the limits of the copy that is
+  sent to us do not apply. Only pixels go into the file, and no
+  name, text or link goes with it. The next share overwrites the file and the next start deletes it, never right after
+  the sheet closes, since the other app may still read it. On Android `share_plus` hands over a copy of its own,
+  `<cache>/share_plus/my-mug.png`; it stays, also after "Remove my photo", until `share_plus` shares something again or a
+  start finds it more than a day old (only that file is deleted, never the folder). No sheet opens if the user has left
+  the page, opened another one, or retaken or removed the photo before the picture is ready. No network and no permission. A closed sheet says nothing; a
+  failure says so under the button.
 - **Large text** (from 1.3 times, or a screen under 340 dp): the scene is the header band, the shelf holds two mugs to
   a row, and the list ends above the tabs.
 - **Collection fields:** per mug, an estimated value (typed by the user, with the maintainer's rough range from the
@@ -445,6 +458,12 @@ Catalog file (`assets/catalog/sample.json` is the reference for the first four f
 - `image`: a file name inside the image pack. The app never loads an image from a URL: pictures come only inside the downloaded pack. A mug with no `image`, a
   missing file, a failed load, no image pack or the kill switch on shows the placeholder, never an error. The app
   never trusts the size of the source image. The sample file has names only and ships no images.
+- `photo_credit`: the name of the person whose own photo the picture is (CC BY 4.0), plain text of at most 60
+  characters; `""` when they gave none. The page of the mug says "Photo: name" under the catalog picture, never under
+  the user's own photo. The catalog build refuses control characters, direction marks, links and a name with no letter or
+  digit. The line is shown
+  only when the pack entry that is drawn has `credit` (section 6, Pack file): the catalog updates by itself and the
+  pack does not, so the field alone could name someone under an older picture.
 - `schema` is the format number. A missing `schema` reads as 1. The app reads 1 and 2. Schema 2 (written by
   `tools/catalog`) only adds optional fields (`introduced`, `series_id`, a top-level `series` list and `replaced`
   map) and keeps `year` filled, so a schema 1 reader works on it. Any other `schema` is an error shown to the user,
@@ -513,7 +532,10 @@ length, a JSON header (`{"entries":[{"name":"...","offset":0,"length":0}]}`), th
 image pack holds one WebP per mug, named by the catalog `image` field, all on the same canvas. An entry may carry
 `"cutout": true` (missing means false): the picture is a baked paper cut-out (512 px WebP with alpha, its own paper
 margin, pencil edge and flat shadow, made by `tools/photos/cutout.py`), which the app draws bare, with no print card,
-in the footprint of a pencil mug. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
+in the footprint of a pencil mug. An entry whose picture is a collector's own photo carries `"credit": "<name>"`
+(`""` for no name), written by `tools/publish/publish.py` from `photo_credit` of the catalog; only a cut-out may have
+one. The app shows that name when the catalog's `photo_credit` is the same, "a collector" when it differs or is gone,
+and no line for an entry without `credit`. An older app ignores the key; an older pack has none. With `"foot": [left, right, row]` as well (px of the 512 px picture; since 2026-12-21)
 the picture is a close cut: only the china, the handle opening open, no paper and no shadow. `foot` is where the mug
 touches the shelf, and the app draws the small hatched shadow there. An app that does not know `foot` draws the picture
 the same way without a shadow; a pack without `foot` is drawn as before. `catalog.vec` is never built from close cuts:

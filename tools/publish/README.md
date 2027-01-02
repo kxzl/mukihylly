@@ -44,6 +44,11 @@ denylisted picture (local or host denylist; matched by mug id, file name or the 
 or one that lacks a live mug. The last two print what would go and need `--allow-removals`. Unchanged content
 publishes nothing (`--force` overrides).
 
+A `photo_credit` is checked too: it needs a mug with an `image`, and it must fit the picture. Compared with the live
+release, `publish` stops when a name is new or changed while the picture's bytes are the same, and when the name is the
+same while the bytes are not (also when the live release cannot be read). Look at the picture in `images.pack`, then
+pass `--credit-ok MUG` (once per mug) or fix `SRC/catalog.json`. Taking a name away (`""` or no field) needs no flag.
+
 `--dry-run` on `publish`, `rollback`, `takedown` and `images` writes nothing; it lists every upload and every `DELETE`.
 
 `rollback` remembers what it undid (`rolled_back` in the release record): a second `rollback` goes further back or
@@ -53,6 +58,9 @@ failed publish.
 
 After a `rollback` that failed or was interrupted, run `status` first: if the version already went up, running it
 again goes back one release further. "version N IS live, only the clean-up failed" means just that.
+
+`rollback` does not bring back a name: a `photo_credit` of the older release that differs from the live one becomes
+`""` (the app says "a collector"), all of them when the live catalog cannot be read.
 
 Run one command at a time. A run stops if the manifest changed after it planned (`images off` meanwhile is kept off),
 but that is a check, not a lock.
@@ -87,6 +95,22 @@ taken down with it. `--reason` stays in `SRC/denylist.json`; the public copy lea
 `publish` removes the old packs too. Left for the maintainer: purge the CDN cache for the deleted URLs (custom domain),
 delete the source photo and master (the command warns about other `*.pack` files in `SRC` that still hold the picture),
 answer the notice. The vector file is kept (embeddings, not the picture).
+
+## A withdrawn name
+
+A name taken back is gone from the live release at once, but the older releases kept for `rollback` (up to 10) still
+hold it on the public host. Deleting those is a choice, not automatic: it is usually every older release, so **there is
+no rollback afterwards** (until the next publishes).
+
+1. Set `"photo_credit": ""` for the mug in `SRC/catalog.json`, run `publish`.
+2. Wait a day (phones may hold the replaced manifest that long), with `SRC` unchanged.
+3. `uv run --extra r2 python -I publish.py --keep 1 publish --src $SRC --dry-run`: says "nothing changed" and lists
+   each `DELETE`. Anything else means `SRC` differs from the live release: sort that out first.
+4. The same without `--dry-run`.
+5. `status` must list only the live version. A record above it (a failed publish) stays and may hold the name: delete
+   that file and its objects by hand in the bucket.
+6. Purge the CDN cache for the deleted URLs (custom domain). Take the name out of the repository README
+   (`tools/catalog/live/photographers.py`).
 
 ## Exchange rates (before a publish)
 

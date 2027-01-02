@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mukihylly/data/photo_checker.dart';
+import 'package:mukihylly/data/photo_decode.dart';
 import 'package:mukihylly/logic/photo_checks.dart';
 import 'package:mukihylly/logic/png_encoder.dart';
 import 'package:mukihylly/logic/rgba_image.dart';
@@ -93,6 +95,73 @@ void main() {
     }
     expect(stuck.releases, 1);
     expect(failed.releases, 0);
+  });
+
+  // The blur limit was measured on a copy with a long side of workSide.
+  test('the copy that is judged has the long side of the limit', () async {
+    final big = write('long.png', _grown(drawnPhoto(), 5));
+    final copy = await readScaled(big, maxSide: PhotoCheckLimits.workSide);
+    expect((copy.width, copy.height), (768, 1024));
+    final report = await checkPhotoFile(big);
+    final direct = checkPhoto(width: 1500, height: 2000, picture: copy);
+    expect(report.sharpness, direct.sharpness);
+  });
+
+  group('on Android', () {
+    const channel = MethodChannel('no.slob.mukihylly/picture_decoder');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    var size = (1500, 2000);
+    final picture = drawnPhoto();
+
+    setUp(() {
+      nativeDecoding = true;
+      calls.clear();
+      size = (1500, 2000);
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return call.method == 'size'
+            ? {'width': size.$1, 'height': size.$2}
+            : {
+                'width': picture.width,
+                'height': picture.height,
+                'rgba': picture.pixels,
+              };
+      });
+    });
+    tearDown(() {
+      nativeDecoding = false;
+      messenger.setMockMethodCallHandler(channel, null);
+    });
+
+    // No picture in the file: the engine would throw.
+    File heic() => File('${dir.path}/a.heic')..writeAsStringSync('heic');
+
+    test('the phone reads the size and decodes the copy', () async {
+      final file = heic();
+
+      final report = await checkPhotoFile(file);
+
+      expect([for (final c in calls) c.method], ['size', 'rgba']);
+      expect(calls[0].arguments, {'path': file.path});
+      expect(calls[1].arguments, {
+        'path': file.path,
+        'maxSide': PhotoCheckLimits.workSide,
+      });
+      final direct = checkPhoto(width: 1500, height: 2000, picture: picture);
+      expect(report.findings, direct.findings);
+      expect(report.sharpness, direct.sharpness);
+    });
+
+    test('a small photo is not decoded', () async {
+      size = (3000, 1499);
+
+      final report = await checkPhotoFile(heic());
+
+      expect(report.findings, [PhotoFinding.tooSmall]);
+      expect([for (final c in calls) c.method], ['size']);
+    });
   });
 
   test('not an image throws', () {

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 
@@ -9,6 +10,7 @@ import '../data/photo_migrator.dart';
 import '../data/photo_pipeline.dart';
 import '../data/photo_picker.dart';
 import '../data/picked_files.dart';
+import '../data/share_picture.dart';
 import '../data/photo_store.dart';
 import '../logic/mug_matcher.dart';
 
@@ -23,6 +25,7 @@ class CaptureServices {
     this.diagnostics,
     this.pickPhoto = pickGalleryPhoto,
     this.discardPhoto = deletePickedCopy,
+    this.sharePicture = shareMyPicture,
     this.frameAnalyzer,
     this.migrator,
   });
@@ -49,6 +52,17 @@ class CaptureServices {
 
   /// Called when the app is done with a picked photo: the picker's copy goes.
   final Future<void> Function(File file) discardPhoto;
+
+  /// Hands a picture of the user's own photo to the system share sheet (the
+  /// mug page), unless [wanted] says no by then. Throws when that fails. Tests
+  /// give a fake.
+  final Future<void> Function(
+    Uint8List photo, {
+    required bool cutout,
+    Rect? origin,
+    bool Function()? wanted,
+  })
+  sharePicture;
 
   /// Makes the analyzer of the scan screen's live loop for a matcher, or null
   /// for the real one ([LiveFrameAnalyzer]). Tests give a fake.

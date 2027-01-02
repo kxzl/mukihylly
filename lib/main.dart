@@ -37,6 +37,7 @@ import 'ui/capture_scope.dart';
 import 'ui/motion/full_motion.dart';
 import 'data/picked_files.dart';
 import 'data/review_gateway.dart';
+import 'data/share_picture.dart';
 import 'data/treat_store.dart';
 import 'font_licenses.dart';
 import 'ui/pencil/pencil_grain.dart';
@@ -76,6 +77,8 @@ Future<void> main() async {
   final documents = await getApplicationDocumentsDirectory();
   // Copies of picked files that an earlier run or version left in the cache.
   unawaited(sweepPickedCopies());
+  // The picture the last run shared with another app.
+  unawaited(sweepSharePicture());
   // Copies made for sending that a killed app left.
   unawaited(sweepCleanPhotos());
   // An import cut off half way (the app was killed) is finished or undone

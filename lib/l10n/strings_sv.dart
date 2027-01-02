@@ -162,6 +162,8 @@ const Map<String, String> stringsSv = {
   'menuRemoveOwned': 'Ta bort från min hylla',
   'wishAdd': 'Lägg till på min önskelista',
   'wishRemove': 'Ta bort från min önskelista',
+  'photoCreditName': 'Foto: {name}. Bakgrunden är borttagen.',
+  'photoCreditNobody': 'Foto: en samlare. Bakgrunden är borttagen.',
   'detailGuide': 'Ungefärligt värde',
   'guideNote': 'En grov uppskattning, ingen värdering.',
   'detailNote': 'Min anteckning',
@@ -424,6 +426,8 @@ const Map<String, String> stringsSv = {
       'Kameran fungerade inte. Stäng den här sidan och försök igen.',
   'photoAdd': 'Lägg till mitt foto',
   'photoReplace': 'Ta nytt foto',
+  'photoShare': 'Dela mitt foto',
+  'photoShareFailed': 'Fotot kunde inte delas. Kontrollera att telefonen har ledigt utrymme och försök igen.',
   'photoRemove': 'Ta bort mitt foto',
   'photoRemoveTitle': 'Ta bort ditt foto?',
   'photoRemoveBody':

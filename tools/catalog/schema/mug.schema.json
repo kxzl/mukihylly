@@ -62,6 +62,7 @@
         "credit": { "enum": ["own", "borrowed"] }
       }
     },
+    "photo_credit": { "description": "Name shown with a contributed photo; \"\" = no name given. Rules in muki/credit.py.", "type": "string", "maxLength": 60 },
     "source_note": { "description": "Never shipped.", "type": ["string", "null"], "maxLength": 500 },
     "draft_fields": {
       "description": "Fields filled by the vision model and not yet confirmed. Must be empty to build.",

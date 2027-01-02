@@ -162,6 +162,8 @@ const Map<String, String> stringsNb = {
   'menuRemoveOwned': 'Fjern fra hylla mi',
   'wishAdd': 'Legg til på ønskelisten min',
   'wishRemove': 'Fjern fra ønskelisten min',
+  'photoCreditName': 'Foto: {name}. Bakgrunnen er fjernet.',
+  'photoCreditNobody': 'Foto: en samler. Bakgrunnen er fjernet.',
   'detailGuide': 'Omtrentlig verdi',
   'guideNote': 'Et grovt anslag, ikke en takst.',
   'detailNote': 'Mitt notat',
@@ -423,6 +425,8 @@ const Map<String, String> stringsNb = {
   'captureError': 'Kameraet fungerte ikke. Lukk denne siden og prøv igjen.',
   'photoAdd': 'Legg til bildet mitt',
   'photoReplace': 'Ta nytt bilde',
+  'photoShare': 'Del bildet mitt',
+  'photoShareFailed': 'Bildet kunne ikke deles. Sjekk at telefonen har ledig plass, og prøv igjen.',
   'photoRemove': 'Fjern bildet mitt',
   'photoRemoveTitle': 'Fjerne bildet ditt?',
   'photoRemoveBody':

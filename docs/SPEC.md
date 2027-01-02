@@ -233,7 +233,9 @@ Made by the owner on 2026-12-03 unless noted.
   now".
 - **Find a mug** (owner, 2026-12-21): one search over all mugs, owned or not, by name, other names (`aliases`), series
   and year, ignoring case and accents. Every row says "You have it" (with the count) or "You do not have it", with "I
-  have it" and "I want it" and an Undo that stays until the page is left. No match shows close names and ways on. It is
+  have it" and "I want it" and an Undo that stays until the page is left. No slip is pinned for it, so nothing lies on
+  the Undo (the round-number stamp still comes). The keyboard's search key brings the first mug found into view with its
+  buttons. No match shows close names and ways on. It is
   opened from the shelf and from Missing, which has no search field of its own.
 - **The page of a series** (owner, 2026-12-22): every mug of one series on shelves, by year, in a place that never
   changes. A mug the user has stands in full colour with the tick; a missing one is a pale picture in a dashed line, in
@@ -295,7 +297,9 @@ Made by the owner on 2026-12-03 unless noted.
   model loads when the screen opens. There is no hold-still wait: only a frame of a mug being moved (mean change of 12
   or more between two small pictures 120 ms apart), a flat outline or a badly smeared frame starts no look, and such
   a frame does not break a run; only an empty outline does. The camera is at 1x (1080p stream), the same view as the
-  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it.
+  photo camera, and the outline takes 90% of the screen width (owner, 2026-12-19); the live crop follows it. No message
+  or button lies on the outline: where they would (large text, a screen lying down) it moves up or to the left and gets
+  smaller, and a long message scrolls. While the camera opens there is one message.
   **List first (owner, 2026-12-30: "it is much more simple and convenient to just give a suggestion list of 3 mugs
   every time for user to choose").** The live view answers with one thing: a strip of the three likeliest catalog mugs,
   best first, above the controls (near twins both show), each with its year, and "You have it" on an owned one. One tap adds the mug with
@@ -353,8 +357,9 @@ Made by the owner on 2026-12-03 unless noted.
   `tools/push_frames.sh`).
   The release build cuts the mug out of the live look with ML Kit before it matches (`--dart-define=MUKI_LIVE_SEG=true`,
   set by `tools/release/build_aab.sh`; top-1 on real photos 2026-12-19: 67/46% clean/degraded). A build without the define
-  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same "the camera
-  is getting ready" note while Google Play still downloads the cut-out module, which it starts when the app is installed.
+  matches a square box crop around the outline instead (about 300 ms faster, 59/49%). Both wait at the same note
+  ("Google Play is fetching a part of the camera", with "Find by name") while Google Play still downloads the cut-out
+  module, which it starts when the app is installed. This is not the camera's own download that Settings calls ready.
   **A phone without the cut-out still scans (2026-12-24, for the APK outside Google Play):** the live view, the shutter
   and a gallery photo then use the square box crop (59/49%; a gallery photo uses its middle, which is not measured), with
   the box crop's own bars (own reference 0.92 and 0.03, strip and photo list from 0.6). How much of the square the mug

@@ -4,6 +4,7 @@ import 'dart:io';
 
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -274,12 +275,101 @@ void main() {
       expect(find.textContaining('Acme One'), findsNothing);
 
       await _tap(tester, _delete);
-      await pumpUntil(tester, () => !draft().existsSync());
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormDeleted));
+      expect(draft().existsSync(), isFalse);
       expect(_value(tester, _textBox), '');
       await tester.pump(const Duration(seconds: 2));
       await tester.runAsync(letItNotHappen);
       expect(draft().existsSync(), isFalse);
       expect(posts, isEmpty);
+    });
+
+    testWidgets('no network: no answer, and no code', (tester) async {
+      final offline = Outbox(
+        support: () async => dir,
+        relay: RelayClient(
+          base: _relay,
+          client: MockClient.streaming(
+            (_, _) async => throw http.ClientException('no network'),
+          ),
+        ),
+      );
+      await _open(tester, offline);
+      await pumpUntil(tester, () => _textBox.evaluate().isNotEmpty);
+      await _type(tester, _textBox, 'Hello');
+      await _tap(tester, _send);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormNoAnswer));
+      expect(find.text(Strings.feedbackFormLater), findsNothing);
+      expect(find.textContaining('If it did reach us'), findsNothing);
+      expect(draft().existsSync(), isTrue);
+    });
+
+    testWidgets('a lost answer shows the code; an edit is a new send', (
+      tester,
+    ) async {
+      reply = (_) async => throw http.ClientException('broke off');
+      await _open(tester, outbox());
+      await pumpUntil(tester, () => _textBox.evaluate().isNotEmpty);
+      await _type(tester, _textBox, 'Hello');
+      await _tap(tester, _send);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormNoAnswer));
+      final first = posts.single['id']! as String;
+      expect(
+        find.text(Strings.feedbackFormMaybeSent(relayCode(first))),
+        findsOneWidget,
+      );
+      await _type(tester, _textBox, 'Hello again');
+      expect(find.textContaining(relayCode(first)), findsNothing);
+      await _tap(tester, _send);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormNoAnswer));
+      expect(posts, hasLength(2));
+      expect(posts.last['id'], isNot(first));
+      expect(posts.last['text'], 'Hello again');
+    });
+
+    testWidgets('after a lost answer the draft can be deleted', (tester) async {
+      reply = (_) async => throw http.ClientException('broke off');
+      await _open(tester, outbox());
+      await pumpUntil(tester, () => _textBox.evaluate().isNotEmpty);
+      await _type(tester, _textBox, 'Hello');
+      await _tap(tester, _send);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormNoAnswer));
+      await _tap(tester, _delete);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormDeleted));
+      expect(draft().existsSync(), isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      await _close(tester);
+      await tester.runAsync(letItNotHappen);
+      expect(draft().existsSync(), isFalse);
+      expect(posts, hasLength(1));
+    });
+
+    testWidgets('an app killed after the answer still shows the code, once', (
+      tester,
+    ) async {
+      await _open(tester, outbox());
+      await pumpUntil(tester, () => _textBox.evaluate().isNotEmpty);
+      await _type(tester, _textBox, 'Private words');
+      await _type(tester, _emailBox, 'a@b.example');
+      await _tap(tester, _send);
+      await pumpUntil(tester, () => _shows(Strings.feedbackFormSent));
+      final code = relayCode(posts.single['id']! as String);
+      // The phone as it is now: a killed page is never closed.
+      final kept = File('${dir.path}/outbox/sent.json').readAsStringSync();
+      expect(jsonDecode(kept), {'v': 1, 'code': code, 'sent': isA<String>()});
+      await _close(tester);
+      await tester.runAsync(letItNotHappen);
+      File('${dir.path}/outbox/sent.json').writeAsStringSync(kept);
+
+      await _open(tester, outbox());
+      await pumpUntil(tester, () => _shows(code));
+      expect(find.text(Strings.feedbackFormLastCode), findsOneWidget);
+      expect(_value(tester, _textBox), '');
+      await _close(tester);
+      await pumpUntil(
+        tester,
+        () => !File('${dir.path}/outbox/sent.json').existsSync(),
+      );
     });
 
     testWidgets('never shows what an answer says', (tester) async {
@@ -390,6 +480,10 @@ void main() {
       await _open(tester, outbox);
       await _type(tester, _textBox, 'Hello');
       await _type(tester, _emailBox, 'not an address');
+      // Not while it is being typed.
+      expect(find.text(Strings.feedbackFormBadEmail), findsNothing);
+      // The first tap leaves the box, which says why.
+      await _tap(tester, _send);
       expect(find.text(Strings.feedbackFormBadEmail), findsOneWidget);
       await _tap(tester, _send);
       expect(outbox.sends, isEmpty);
@@ -438,6 +532,7 @@ void main() {
 
   final failures = {
     RelayProblem.later: () => Strings.feedbackFormLater,
+    RelayProblem.noAnswer: () => Strings.feedbackFormNoAnswer,
     RelayProblem.full: () => Strings.feedbackFormFull,
     RelayProblem.bad: () => Strings.feedbackFormRefused,
     RelayProblem.notSaved: () => Strings.feedbackFormNotSaved,
@@ -483,7 +578,7 @@ void main() {
       draft: ReportDraft(
         id: 'id',
         content: const ReportContent(kind: ReportKind.idea, text: 'No'),
-        created: DateTime(2027),
+        edited: DateTime(2027),
         refused: true,
       ),
     );
@@ -523,6 +618,189 @@ void main() {
     await _open(tester, outbox);
     expect(find.text('AAAA-BBBB'), findsNothing);
     expect(_value(tester, _textBox), '');
+  });
+
+  testWidgets('a full phone at Send: the draft is saved when there is room', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Do not lose me');
+    outbox.full = true;
+    await _tap(tester, _send);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.feedbackFormNotSaved), findsOneWidget);
+    expect(find.text(Strings.feedbackFormUnsaved), findsOneWidget);
+    expect(outbox.draft, isNull);
+    outbox.full = false;
+    await _close(tester);
+    await tester.pump();
+    expect(outbox.draft!.content.text, 'Do not lose me');
+  });
+
+  testWidgets('an answer as the page slides out is kept for the next one', (
+    tester,
+  ) async {
+    final outbox = FakeOutbox();
+    tester.view
+      ..physicalSize = const Size(360, 1600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    _answerPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const SizedBox()),
+    );
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => FeedbackScreen(outbox: outbox)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _type(tester, _textBox, 'Hello');
+    await _tap(tester, _send);
+    navigator.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(FeedbackScreen), findsOneWidget);
+    outbox.answer.complete(const RelaySent('AAAA-BBBB'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedbackScreen), findsNothing);
+    expect(outbox.code, 'AAAA-BBBB');
+    await _open(tester, outbox);
+    expect(find.text(Strings.feedbackFormSent), findsOneWidget);
+    expect(find.text('AAAA-BBBB'), findsOneWidget);
+    await _close(tester);
+    expect(outbox.code, isNull);
+  });
+
+  testWidgets('two taps in one frame send once', (tester) async {
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Hello');
+    await tester.ensureVisible(find.byKey(_send));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_send));
+    await tester.tap(find.byKey(_send));
+    await tester.pump();
+    expect(outbox.sends, hasLength(1));
+    outbox.answer.complete(const RelaySent('AAAA-BBBB'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('what is read out does not change at each key', (tester) async {
+    final handle = tester.ensureSemantics();
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    bool live(String text) {
+      SemanticsNode? node = tester.getSemantics(find.text(text));
+      while (node != null) {
+        if (node.flagsCollection.isLiveRegion) return true;
+        node = node.parent;
+      }
+      return false;
+    }
+
+    await _type(tester, _textBox, 'x' * (maxReportText - 1));
+    expect(
+      live(Strings.feedbackFormCount(maxReportText - 1, maxReportText)),
+      isFalse,
+    );
+    await _type(tester, _textBox, 'x' * (maxReportText + 1));
+    expect(
+      live(Strings.feedbackFormTooLong(maxReportText + 1, maxReportText)),
+      isFalse,
+    );
+    await _type(tester, _textBox, 'Hello');
+    await _type(tester, _emailBox, 'a@');
+    expect(find.text(Strings.feedbackFormBadEmail), findsNothing);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    expect(live(Strings.feedbackFormBadEmail), isTrue);
+    await tester.pump(const Duration(seconds: 1));
+    handle.dispose();
+  });
+
+  testWidgets('only typing takes the Undo away', (tester) async {
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Oops');
+    await _tap(tester, _delete);
+    await tester.tap(find.text(Strings.feedbackFormProblem));
+    await tester.pump();
+    expect(find.byKey(_undo), findsOneWidget);
+    await _tap(tester, _tick);
+    expect(find.byKey(_undo), findsOneWidget);
+    await tester.tap(find.text(Strings.feedbackFormIdea));
+    await tester.pump();
+    expect(find.byKey(_undo), findsOneWidget);
+    await _type(tester, _textBox, 'New');
+    expect(find.byKey(_undo), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a tap on the choice that is on keeps a refusal', (tester) async {
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Hello');
+    await _tap(tester, _send);
+    outbox.answer.complete(const RelayNotSent(RelayProblem.bad));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(Strings.feedbackFormProblem));
+    await tester.pump();
+    expect(find.text(Strings.feedbackFormRefused), findsOneWidget);
+    expect(find.byKey(_send), findsNothing);
+  });
+
+  testWidgets('says deleted only when the draft is gone', (tester) async {
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Stays');
+    outbox.stuck = true;
+    await _tap(tester, _delete);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.feedbackFormDeleted), findsNothing);
+    expect(find.text(Strings.feedbackFormNotDeleted), findsOneWidget);
+    expect(_value(tester, _textBox), 'Stays');
+    expect(outbox.draft!.content.text, 'Stays');
+    outbox.stuck = false;
+    await _tap(tester, _delete);
+    await tester.pumpAndSettle();
+    expect(find.text(Strings.feedbackFormDeleted), findsOneWidget);
+    expect(find.text(Strings.feedbackFormNotDeleted), findsNothing);
+  });
+
+  testWidgets('a failed, a sent and a deleted page are readable', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final outbox = FakeOutbox();
+    await _open(tester, outbox);
+    await _type(tester, _textBox, 'Hello');
+    await _tap(tester, _send);
+    outbox.answer.complete(
+      const RelayNotSent(RelayProblem.noAnswer, reachedCode: 'AAAA-BBBB'),
+    );
+    await tester.pumpAndSettle();
+    await expectAccessible(tester);
+    await _tap(tester, _delete);
+    await tester.pumpAndSettle();
+    await expectAccessible(tester);
+    await _tap(tester, _undo);
+    outbox.answer = Completer();
+    await _tap(tester, _send);
+    outbox.answer.complete(const RelaySent('K7M2-4QXD'));
+    await tester.pumpAndSettle();
+    // No contrast here: in a test the book page leaves the semantics boxes of
+    // the thanks 76 dp above the text, so the check reads bare paper.
+    await expectAccessible(tester, contrast: false);
+    // The code kept from last time, over the form.
+    await _close(tester);
+    outbox.code = 'K7M2-4QXD';
+    await _open(tester, outbox);
+    // As above: the code's heading is at the top too.
+    await expectAccessible(tester, contrast: false);
+    handle.dispose();
   });
 
   testWidgets('says who reads it, with a way to the privacy page', (

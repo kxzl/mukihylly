@@ -63,6 +63,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   final TextEditingController _text = TextEditingController();
   final TextEditingController _email = TextEditingController();
 
+  /// A half-typed address is not told off: only once the box is left.
+  final FocusNode _emailFocus = FocusNode();
+
   /// Brought into view when an answer comes.
   final GlobalKey _answerKey = GlobalKey();
 
@@ -90,6 +93,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   /// The draft just deleted, for Undo until the user types or leaves.
   ReportContent? _deleted;
 
+  /// The draft is still on the phone after a tap on Delete.
+  bool _notDeleted = false;
+
+  /// The code of an earlier send that no page is known to have shown.
+  String? _lastCode;
+
   ReportContent get _content => ReportContent(
     kind: _kind,
     text: _text.text,
@@ -102,7 +111,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     super.initState();
     // A killed app gets no later chance.
     _lifecycle = AppLifecycleListener(onInactive: () => unawaited(_save()));
+    _emailFocus.addListener(_emailFocusChanged);
     unawaited(_load());
+  }
+
+  void _emailFocusChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -110,6 +124,14 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     _lifecycle.dispose();
     // Reads the fields before they go.
     unawaited(_save());
+    // Leaving the page that shows a code counts as having seen it. An app that
+    // is killed does not come here.
+    final code = switch (_answer) {
+      RelaySent(:final code) => code,
+      _ => _lastCode,
+    };
+    if (code != null) unawaited(_outbox.codeSeen(code));
+    _emailFocus.dispose();
     _text.dispose();
     _email.dispose();
     super.dispose();
@@ -123,10 +145,17 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     } catch (_) {
       // Nothing to show; typing says so if it cannot be saved either.
     }
+    String? code;
+    try {
+      code = await _outbox.sentCode();
+    } catch (_) {
+      // As above.
+    }
     if (!mounted) return;
     final flight = _flights[_outbox];
     setState(() {
       _device = device;
+      _lastCode = code;
       if (draft != null) {
         _text.text = draft.content.text;
         _email.text = draft.content.email;
@@ -140,11 +169,13 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   }
 
   /// A change by the user: save it after a pause, and drop the last answer.
-  void _changed([VoidCallback? change]) {
+  /// Only [typed] text takes the Undo of a delete away.
+  void _changed([VoidCallback? change, bool typed = false]) {
     setState(() {
       change?.call();
       _answer = null;
-      _deleted = null;
+      _notDeleted = false;
+      if (typed) _deleted = null;
     });
     _dirty = true;
     _saveTimer?.cancel();
@@ -165,23 +196,32 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     if (mounted && failed != _unsaved) setState(() => _unsaved = failed);
   }
 
-  /// Throws away what is written, here and on the phone.
+  /// Throws away what is written, on the phone and then here.
   Future<void> _delete() async {
     _saveTimer?.cancel();
     _dirty = false;
     FocusManager.instance.primaryFocus?.unfocus();
+    final content = _content;
+    try {
+      await _outbox.deleteReport();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _notDeleted = true);
+      // What is on the page may be newer than what is left on the phone.
+      _dirty = true;
+      await _save();
+      return;
+    }
+    // Typed on meanwhile: that is a new draft.
+    if (!mounted || _content != content) return;
     setState(() {
-      _deleted = _content;
+      _deleted = content;
       _answer = null;
+      _notDeleted = false;
       _unsaved = false;
       _text.clear();
       _email.clear();
     });
-    try {
-      await _outbox.deleteReport();
-    } catch (_) {
-      // The sweep gets it after 30 days.
-    }
   }
 
   void _undo(ReportContent content) => _changed(() {
@@ -189,7 +229,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     _email.text = content.email;
     _kind = content.kind;
     _withDetails = content.withDetails;
-  });
+  }, true);
 
   Future<void> _send(FeedbackDetails details) async {
     if (_sending) return;
@@ -207,6 +247,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       _answer = null;
       _unsaved = false;
       _deleted = null;
+      _notDeleted = false;
     });
     await _follow(flight);
   }
@@ -215,12 +256,22 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     final answer = await flight;
     // Left meanwhile: the next page shows it.
     if (!mounted) return;
+    // Nothing was written: leaving the page tries again.
+    final notSaved =
+        answer is RelayNotSent &&
+        answer.problem == RelayProblem.notSaved &&
+        !_content.isEmpty;
+    if (notSaved) _dirty = true;
+    // The page is on its way out: nobody would read it here.
+    if (!(ModalRoute.of(context)?.isActive ?? true)) return;
     _flights[_outbox] = null;
     setState(() {
       _sending = false;
       _answer = answer;
       _copied = false;
+      if (notSaved) _unsaved = true;
       if (answer is RelaySent) {
+        _lastCode = null;
         _text.clear();
         _email.clear();
       }
@@ -301,27 +352,32 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         ),
       ),
       const SizedBox(height: AppSpacing.m),
-      Text(Strings.feedbackFormCode, style: _style(context)),
-      _Copyable(code, style: context.pencil.sectionTitle),
-      const SizedBox(height: AppSpacing.s),
-      Text(Strings.feedbackFormKeep, style: _style(context)),
-      const SizedBox(height: AppSpacing.m),
-      PencilButton(
-        key: const ValueKey('feedback-copy'),
-        maxLines: null,
-        label: Strings.feedbackFormCopy,
-        onPressed: () async {
-          await Clipboard.setData(ClipboardData(text: code));
-          if (mounted) setState(() => _copied = true);
-        },
-      ),
-      if (_copied)
-        Semantics(
-          liveRegion: true,
-          child: Text(Strings.feedbackFormCopied, style: _style(context)),
-        ),
+      ..._code(context, Strings.feedbackFormCode, code),
     ],
   );
+
+  /// [code] under [heading], why to keep it, and a button that copies it.
+  List<Widget> _code(BuildContext context, String heading, String code) => [
+    Text(heading, style: _style(context)),
+    _Copyable(code, style: context.pencil.sectionTitle),
+    const SizedBox(height: AppSpacing.s),
+    Text(Strings.feedbackFormKeep, style: _style(context)),
+    const SizedBox(height: AppSpacing.m),
+    PencilButton(
+      key: const ValueKey('feedback-copy'),
+      maxLines: null,
+      label: Strings.feedbackFormCopy,
+      onPressed: () async {
+        await Clipboard.setData(ClipboardData(text: code));
+        if (mounted) setState(() => _copied = true);
+      },
+    ),
+    if (_copied)
+      Semantics(
+        liveRegion: true,
+        child: Text(Strings.feedbackFormCopied, style: _style(context)),
+      ),
+  ];
 
   Widget _form(BuildContext context, FeedbackDetails details) {
     final length = _text.text.runes.length;
@@ -331,13 +387,26 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       RelayNotSent(:final problem) => problem,
       _ => null,
     };
-    // Why Send is off, or null.
-    final reason = _text.text.trim().isEmpty
+    final noText = _text.text.trim().isEmpty;
+    final badEmail = email.isNotEmpty && !validRelayEmail(email);
+    final reachedCode = switch (_answer) {
+      RelayNotSent(:final reachedCode) => reachedCode,
+      _ => null,
+    };
+    // Why Send is off, or null. Too long has its own line: it changes at every
+    // key, so it is not read out.
+    final reason = noText
         ? Strings.feedbackFormNeedText
-        : tooLong
-        ? Strings.feedbackFormTooLong(length, maxReportText)
-        : email.isNotEmpty && !validRelayEmail(email)
+        : !tooLong && badEmail && !_emailFocus.hasFocus
         ? Strings.feedbackFormBadEmail
+        : null;
+    // While the address is being typed, a tap on Send only leaves its box.
+    final VoidCallback? send = _sending || noText || tooLong
+        ? null
+        : !badEmail
+        ? () => unawaited(_send(details))
+        : _emailFocus.hasFocus
+        ? _emailFocus.unfocus
         : null;
     // The same text would be refused again.
     final refused = problem == RelayProblem.bad;
@@ -345,6 +414,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (_lastCode case final code?) ...[
+          ..._code(context, Strings.feedbackFormLastCode, code),
+          const SizedBox(height: AppSpacing.l),
+        ],
         SettingSegments<ReportKind>(
           enabled: !_sending,
           options: [
@@ -352,7 +425,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             SegmentOption(ReportKind.idea, Strings.feedbackFormIdea),
           ],
           value: _kind,
-          onChanged: (kind) => _changed(() => _kind = kind),
+          onChanged: (kind) {
+            if (kind != _kind) _changed(() => _kind = kind);
+          },
         ),
         const SizedBox(height: AppSpacing.m),
         _Field(
@@ -361,7 +436,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           controller: _text,
           readOnly: _sending,
           lines: 4,
-          onChanged: (_) => _changed(),
+          onChanged: (_) => _changed(null, true),
         ),
         if (length >= _countFrom && !tooLong)
           Text(
@@ -373,9 +448,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           key: const ValueKey('feedback-email'),
           label: Strings.feedbackFormEmail,
           controller: _email,
+          focusNode: _emailFocus,
           readOnly: _sending,
           email: true,
-          onChanged: (_) => _changed(),
+          onChanged: (_) => _changed(null, true),
         ),
         const SizedBox(height: AppSpacing.s),
         _Tick(
@@ -410,6 +486,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             children: [
               for (final line in [
                 if (_unsaved) Strings.feedbackFormUnsaved,
+                if (_notDeleted) Strings.feedbackFormNotDeleted,
                 if (_sending)
                   Strings.feedbackFormSending
                 else if (problem != null)
@@ -417,18 +494,32 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     RelayProblem.full => Strings.feedbackFormFull,
                     RelayProblem.bad => Strings.feedbackFormRefused,
                     RelayProblem.notSaved => Strings.feedbackFormNotSaved,
+                    RelayProblem.noAnswer => Strings.feedbackFormNoAnswer,
                     _ => Strings.feedbackFormLater,
                   }
                 else
                   ?reason,
+                if (!_sending && reachedCode != null)
+                  Strings.feedbackFormMaybeSent(reachedCode),
               ])
                 Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                  child: Text(line, style: _style(context, strong: true)),
+                  // A code in it can be selected.
+                  child: reachedCode != null && line.contains(reachedCode)
+                      ? _Copyable(line, style: _style(context, strong: true))
+                      : Text(line, style: _style(context, strong: true)),
                 ),
             ],
           ),
         ),
+        if (tooLong && !_sending && problem == null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.s),
+            child: Text(
+              Strings.feedbackFormTooLong(length, maxReportText),
+              style: _style(context, strong: true),
+            ),
+          ),
         if (!refused)
           PencilButton(
             key: const ValueKey('feedback-send'),
@@ -436,9 +527,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             label: problem == null
                 ? Strings.feedbackFormSend
                 : Strings.feedbackFormRetry,
-            onPressed: _sending || reason != null
-                ? null
-                : () => unawaited(_send(details)),
+            onPressed: send,
           ),
         if (offerMail) ...[
           const SizedBox(height: AppSpacing.m),
@@ -518,6 +607,7 @@ class _Field extends StatefulWidget {
     required this.readOnly,
     this.lines = 1,
     this.email = false,
+    this.focusNode,
   });
 
   final String label;
@@ -527,16 +617,20 @@ class _Field extends StatefulWidget {
   final int lines;
   final bool email;
 
+  /// Null: the box has its own.
+  final FocusNode? focusNode;
+
   @override
   State<_Field> createState() => _FieldState();
 }
 
 class _FieldState extends State<_Field> {
-  final FocusNode _focus = FocusNode();
+  FocusNode? _own;
+  FocusNode get _focus => widget.focusNode ?? (_own ??= FocusNode());
 
   @override
   void dispose() {
-    _focus.dispose();
+    _own?.dispose();
     super.dispose();
   }
 
